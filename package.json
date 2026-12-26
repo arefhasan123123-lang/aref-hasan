@@ -1,0 +1,50 @@
+{
+  "name": "aref-hasan-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Personal portfolio and interactive CV of Aref Hasan",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc -p . && eslint . --max-warnings 0",
+    "build": "tsc -p . && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "preview": "vite preview",
+    "test": "playwright test",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "cv": "node scripts/cv.mjs",
+    "og": "node scripts/og.mjs",
+    "mark": "node scripts/mark.mjs",
+    "assets": "node scripts/assets.mjs",
+    "update": "npm run cv && npm run og && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/alexandria": "^6.0.0",
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@fontsource/archivo": "^6.0.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "lighthouse": "^13.9.1",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6"
+  }
+}

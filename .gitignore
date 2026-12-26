@@ -1,0 +1,18 @@
+node_modules/
+dist/
+dist-ssr/
+art/out/
+__pycache__/
+test-results/
+playwright-report/
+.lighthouse/
+.vercel/
+.env*
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/
+
+# Local only
+preview/

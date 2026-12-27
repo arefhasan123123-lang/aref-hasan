@@ -8,7 +8,6 @@ const en = {
   closeMenu: 'Close menu',
   mainNav: 'Main',
   switchLang: 'العربية',
-  switchLangLabel: 'Switch to Arabic',
   nav: { about: 'About', work: 'Featured', projects: 'Projects', skills: 'Skills', education: 'Education', contact: 'Contact' },
 
   exploreWork: 'Explore my work',
@@ -153,7 +152,6 @@ const ar: typeof en = {
   closeMenu: 'إغلاق القائمة',
   mainNav: 'التنقل الرئيسي',
   switchLang: 'English',
-  switchLangLabel: 'التبديل إلى الإنجليزية',
   nav: { about: 'نبذة عني', work: 'المشروع الرئيسي', projects: 'المشاريع', skills: 'المهارات', education: 'التعليم', contact: 'تواصل' },
 
   exploreWork: 'استكشف أعمالي',

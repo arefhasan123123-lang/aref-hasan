@@ -11,7 +11,6 @@ export function LangSwitch() {
       hrefLang={other}
       lang={other}
       data-lang-switch=""
-      aria-label={t.switchLangLabel}
       onClick={() => rememberLang(other)}
     >
       {t.switchLang}

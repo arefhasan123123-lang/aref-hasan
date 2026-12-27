@@ -131,16 +131,30 @@ test.describe('phone', () => {
   });
 });
 
-test('skills filter and email copy', async ({ page, context, browserName }) => {
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('skills filter', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'MIMO & BER Simulation' }).click();
   await expect(page.locator('.groups li', { hasText: 'BER Simulation' })).toHaveAttribute('data-on', 'true');
   await expect(page.locator('.groups li', { hasText: 'Unreal Engine 5' })).toHaveAttribute('data-on', 'false');
-  if (browserName === 'chromium') {
-    await page.getByRole('button', { name: 'Copy address' }).click();
-    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(contact.email);
+});
+
+test('mail address can be copied', async ({ page, context, browserName }) => {
+  test.skip(!contact.email || browserName !== 'chromium', 'No mail address is shown, or the clipboard cannot be read here');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Copy address' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(contact.email);
+});
+
+test('without a mail address the profile takes its place, and no address is left anywhere', async ({ page, request }) => {
+  test.skip(Boolean(contact.email), 'A mail address is shown');
+  await page.goto('/ar/');
+  await expect(page.locator('.contact-lead a')).toHaveAttribute('href', contact.linkedin || contact.github);
+  await expect(page.locator('.contact-lead button')).toHaveCount(0);
+  const address = /mailto:|[\w.+-]+@[\w-]+\.[a-z]{2,}/i;
+  for (const path of [...PATHS, ...Object.values(site.cv)]) {
+    expect.soft((await (await request.get(path)).body()).toString('latin1').match(address)?.[0], path).toBeUndefined();
   }
 });
 
@@ -162,5 +176,6 @@ test('keyboard: skip link, visible focus, and the whole page can be tabbed', asy
     expect.soft(state.ring, state.name).toBe('solid');
     seen.push(state.name);
   }
-  expect(seen).toEqual(expect.arrayContaining(['Explore my work', 'Download CV', 'View project', 'Copy address', 'Back to top']));
+  expect(seen).toEqual(expect.arrayContaining(['Explore my work', 'Download CV', 'View project', 'Back to top']));
+  if (contact.email) expect(seen).toContain('Copy address');
 });

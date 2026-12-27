@@ -3,6 +3,10 @@
 The personal portfolio and interactive CV of **Aref Hasan**, Informatics Engineering student and software developer.
 English and Arabic, with a full right-to-left layout.
 
+![Home page on a wide screen: the silver AH mark inside the living network](docs/desktop.webp)
+
+![Six phone screens: home page in English and Arabic, CampusWorld, skills, the virus simulation and the contact part](docs/phone.webp)
+
 ## What is inside
 
 - A living network behind the whole site: nodes on springs, links between neighbours, pulses of light, a free swarm, slowly turning solids and a digital sea. It changes figure from section to section, and by itself when the reader stays.
@@ -37,8 +41,8 @@ npm run update     # rebuilds both CVs, the sharing images and the site
 
 - **Add a project**: copy an entry in `projects`, give it a new `slug`, and add its picture to `public/img`. Numbers, links, pages and the sitemap follow on their own.
 - **Add a repository or demo link**: set `repo` or `demo` on the project. The buttons appear only when a link exists.
-- **Add LinkedIn or a university**: fill the empty `linkedin` or `university` fields. Empty fields stay hidden.
-- **Change the address of the site**: set `site.url`.
+- **Add LinkedIn, a mail address or a university**: fill the empty `linkedin`, `email` or `university` fields. Empty fields stay hidden, on the site and in the CVs.
+- **Change the address of the site**: set `site.url`, and `site.online` once the site can be opened there. The CVs then show it.
 
 ### تعديل المحتوى
 
@@ -54,6 +58,11 @@ npm run lighthouse # phone and desktop scores
 ```
 
 Tests use the installed Chrome and Edge. WebKit needs `npx playwright install webkit` once.
+
+## Publish it
+
+Import the repository in Vercel. The settings are in [`vercel.json`](vercel.json), and every later push to `main` is published on its own.
+Any other host only needs the `dist` folder.
 
 ## How it is built
 

@@ -441,6 +441,8 @@ export const skills: { group: Text; items: Skill[] }[] = [
 export const site = {
   /** Public address without a trailing slash. Used for SEO, sharing and the CVs. */
   url: 'https://aref-hasan.vercel.app',
+  /** Set to true once the site can be opened at that address. The CVs show it from then on. */
+  online: false,
   /** PDF paths, produced by `npm run cv`. */
   cv: { en: '/cv/Aref-Hasan-CV.pdf', ar: '/cv/Aref-Hasan-CV-Arabic.pdf' } satisfies Text,
 };

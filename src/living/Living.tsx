@@ -10,7 +10,7 @@ import { isScene } from './scenes.ts';
 /** Blocks of text the network keeps clear of. */
 const TEXT = [
   '.hero-title', '.hero-tag', '.hero-row .actions', '.about-text', '.interests', '.featured-head > *', '.featured-body > div', '.tested', '.all-side', '.exhibit-text',
-  '.skills header', '.skills .filter', '.groups', '.legend', '.about > h2', '.education > h2', '.degree', '.subjects', '.contact h2', '.contact-intro', '.contact-mail', '.contact-links',
+  '.skills header', '.skills .filter', '.groups', '.legend', '.about > h2', '.education > h2', '.degree', '.subjects', '.contact h2', '.contact-intro', '.contact-lead', '.contact-links',
   '.back', '.project-head .lead', '.project-head h1', '.facts', '.project-visual figcaption', '.story section', '.try header', '.next a > *', '.missing h1', '.missing p', '.footer',
 ].join(',');
 

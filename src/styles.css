@@ -507,8 +507,9 @@ h3 { font-size: 1rem; font-weight: 500; font-stretch: 108%; line-height: 1.5; }
 .contact h2 { font-size: clamp(2.8rem, 9.2vw, 10rem); font-weight: 540; font-stretch: 122%; line-height: 1; letter-spacing: -0.045em; margin-inline-start: -0.04em; }
 [lang='ar'] .contact h2 { font-size: clamp(2.7rem, 8.4vw, 8.6rem); line-height: 1.3; letter-spacing: 0; margin-inline-start: 0; }
 .contact-intro { margin-block-start: clamp(18px, 2vw, 32px); }
-.contact-mail { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 32px; margin-block-start: clamp(36px, 5vw, 72px); }
-.contact-mail a { font: 450 clamp(1.25rem, 0.8rem + 2vw, 2.6rem)/1.25 var(--display); font-stretch: 108%; letter-spacing: -0.02em; color: var(--white); min-width: 0; overflow-wrap: anywhere; padding-block: 6px; }
+.contact-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 32px; margin-block-start: clamp(36px, 5vw, 72px); }
+.contact-lead a { font: 450 clamp(1.25rem, 0.8rem + 2vw, 2.6rem)/1.25 var(--display); font-stretch: 108%; letter-spacing: -0.02em; color: var(--white); min-width: 0; overflow-wrap: anywhere; padding-block: 6px; }
+[dir='rtl'] .contact-lead a { text-align: right; }
 .contact-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr)); gap: 0 var(--gap); margin-block-start: clamp(40px, 5vw, 76px); }
 .contact-links li { padding-block: 18px; border-block-start: 1px solid var(--line); }
 .contact-links span { display: block; font-size: 0.9375rem; color: var(--dim); }

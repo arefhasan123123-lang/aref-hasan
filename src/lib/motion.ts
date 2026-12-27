@@ -1,13 +1,13 @@
 /** Whether things may move: the visitor's own choice or, without one, the setting of their device. */
 import { useSyncExternalStore } from 'react';
+import { KEYS } from './keys.ts';
 
-const KEY = 'motion';
 const listeners = new Set<() => void>();
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)');
 
 let choice: 'on' | 'off' | null = null;
 try {
-  const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY);
+  const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEYS.motion);
   if (saved === 'on' || saved === 'off') choice = saved;
 } catch {
   /* storage can be blocked */
@@ -19,7 +19,7 @@ export function setMotion(on: boolean) {
   choice = on ? 'on' : 'off';
   document.documentElement.dataset.motion = choice;
   try {
-    localStorage.setItem(KEY, choice);
+    localStorage.setItem(KEYS.motion, choice);
   } catch {
     /* the choice then lasts for this visit only */
   }

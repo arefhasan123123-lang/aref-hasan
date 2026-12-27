@@ -17,13 +17,13 @@ test('everything is drawn in one thread, and none of it on the page itself', asy
       return getContext.apply(this, args);
     } as typeof getContext;
   });
-  await page.goto('/');
+  await page.goto('./');
   await expect(mark(page)).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
   await expect(live(page)).toHaveAttribute('data-live', '');
   await show(page, '#work .depth');
   await expect(page.locator('#work .depth')).toHaveAttribute('data-live', 'true');
   expect(page.workers()).toHaveLength(1);
-  await page.goto('/projects/smart-parking-escape/');
+  await page.goto('./projects/smart-parking-escape/');
   await expect(page.locator('.project-visual .depth')).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
   expect(page.workers()).toHaveLength(1);
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
@@ -33,7 +33,7 @@ test('the pictures one looks at play, and no more than two at once keep the grap
   await page.setViewportSize({ width: 1440, height: 900 });
   const lost: string[] = [];
   page.on('console', (m) => /context|webgl/i.test(m.text()) && lost.push(m.text()));
-  await page.goto('/');
+  await page.goto('./');
   await expect(mark(page)).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
   const boxes = ['#work .depth', ...[1, 2, 3, 4].map((n) => `.exhibit:nth-child(${n}) .depth`)];
   for (const box of [...boxes, ...[...boxes].reverse()]) {
@@ -50,7 +50,7 @@ test('the pictures one looks at play, and no more than two at once keep the grap
 
 test('a page opened in the background draws nothing until someone looks at it', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }));
-  await page.goto('/projects/campusworld/');
+  await page.goto('./projects/campusworld/');
   await page.waitForTimeout(2500);
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(page.workers()).toHaveLength(0);
@@ -65,7 +65,7 @@ test('a page opened in the background draws nothing until someone looks at it', 
 
 test('a thread that locks up leaves a page with still pictures, and everything comes back with it', async ({ page }) => {
   test.slow();
-  await page.goto('/');
+  await page.goto('./');
   await expect(mark(page)).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
   void page.workers()[0]!.evaluate(() => {
     const end = Date.now() + 16_000;
@@ -93,11 +93,11 @@ for (const [what, prepare] of [
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await prepare(page);
-    await page.goto('/projects/campusworld/');
+    await page.goto('./projects/campusworld/');
     await expect(live(page)).toHaveAttribute('data-live', '', { timeout: 15_000 });
     await expect(live(page)).toHaveAttribute('data-renderer', 'webgl');
     await expect(page.locator('.project-visual .depth')).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
-    await page.goto('/');
+    await page.goto('./');
     await expect(live(page)).toHaveAttribute('data-live', '', { timeout: 15_000 });
     await expect(page.locator('.stage img')).toBeVisible();
     await expect(page.locator('.stage canvas')).toHaveCount(0);

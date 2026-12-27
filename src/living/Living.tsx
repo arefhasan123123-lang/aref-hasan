@@ -5,14 +5,7 @@ import { motionOn, useMotion } from '../lib/motion.ts';
 import { useRoute } from '../lib/router.tsx';
 import { onTilt } from '../lib/tilt.ts';
 import type { Layout, Touch } from './engine.ts';
-import { isScene } from './scenes.ts';
-
-/** Blocks of text the network keeps clear of. */
-const TEXT = [
-  '.hero-title', '.hero-tag', '.hero-row .actions', '.about-text', '.interests', '.featured-head > *', '.featured-body > div', '.tested', '.all-side', '.exhibit-text',
-  '.skills header', '.skills .filter', '.groups', '.legend', '.about > h2', '.education > h2', '.degree', '.subjects', '.contact h2', '.contact-intro', '.contact-lead', '.contact-links',
-  '.back', '.project-head .lead', '.project-head h1', '.facts', '.project-visual figcaption', '.story section', '.try header', '.next a > *', '.missing h1', '.missing p', '.footer',
-].join(',');
+import { isScene, TEXT } from './scenes.ts';
 
 function measure(box: HTMLElement): Layout {
   const y = scrollY;
@@ -33,9 +26,9 @@ function measure(box: HTMLElement): Layout {
       const parent = el.parentElement!, room = parent.getBoundingClientRect(), { paddingTop, paddingBottom } = getComputedStyle(parent);
       return [left, room.top + y + parseFloat(paddingTop), width, r.height, parseFloat(style.top), room.bottom + y - parseFloat(paddingBottom) - r.height];
     }),
-    fixed: [...document.querySelectorAll('.header .brand, .header .nav, .header .lang')].map((el) => {
+    fixed: [...document.querySelectorAll('.header .brand, .header .nav, .header .lang')].flatMap((el) => {
       const r = el.getBoundingClientRect();
-      return [r.left, r.top + 10, r.width, Math.max(0, r.height - 20)];
+      return r.width ? [[r.left, r.top + 10, r.width, Math.max(0, r.height - 20)]] : []; // phones have no menu line
     }),
     mark: mark ? [mark.left + mark.width / 2, mark.top + y + mark.height / 2, mark.width] : null,
     dots: [...document.querySelectorAll('.period')].map((el) => {

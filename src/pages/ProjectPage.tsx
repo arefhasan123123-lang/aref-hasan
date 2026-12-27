@@ -3,7 +3,7 @@ import { Latin } from '../components/Brand.tsx';
 import { DepthImage } from '../components/DepthImage.tsx';
 import { Status } from '../components/Status.tsx';
 import { projectNumber, projects } from '../data.ts';
-import { asset, href, useRoute } from '../lib/router.tsx';
+import { asset, href, keepPlace, useRoute } from '../lib/router.tsx';
 
 const DEMOS: Record<string, () => Promise<{ default: ComponentType }>> = {
   campusworld: () => import('../demos/Campus.tsx'),
@@ -82,6 +82,13 @@ export function ProjectPage({ slug }: { slug: string }) {
   );
 }
 
+/** Has the site been published anew since this page was opened? Its old files are gone then. */
+async function outdated() {
+  const script = document.querySelector('script[type="module"]')!.getAttribute('src')!;
+  const page = await fetch(location.href, { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : ''), () => '');
+  return page !== '' && !page.includes(script);
+}
+
 /** Loads the interactive model when the reader gets close to it. */
 function DemoSlot({ slug }: { slug: string }) {
   const { t } = useRoute();
@@ -92,14 +99,24 @@ function DemoSlot({ slug }: { slug: string }) {
     const load = DEMOS[slug];
     if (!load) return;
     let gone = false;
+    let timer = 0;
+    const failed = async () => {
+      const old = await outdated();
+      if (gone) return;
+      if (old) {
+        keepPlace();
+        location.reload();
+      } else timer = window.setTimeout(() => watcher.observe(box.current!), 4000); // a weak connection: once more
+    };
     const watcher = new IntersectionObserver(([entry]) => {
       if (!entry!.isIntersecting) return;
       watcher.disconnect();
-      void load().then((m) => !gone && setDemo(() => m.default));
+      load().then((m) => !gone && setDemo(() => m.default), failed);
     }, { rootMargin: '700px' });
     watcher.observe(box.current!);
     return () => {
       gone = true;
+      clearTimeout(timer);
       watcher.disconnect();
     };
   }, [slug]);

@@ -1,5 +1,7 @@
 # aref.hasan
 
+**[arefhasan123123-lang.github.io/aref-hasan](https://arefhasan123123-lang.github.io/aref-hasan/)** &nbsp;·&nbsp; **[العربية](https://arefhasan123123-lang.github.io/aref-hasan/ar/)**
+
 The personal portfolio and interactive CV of **Aref Hasan**, Informatics Engineering student and software developer.
 English and Arabic, with a full right-to-left layout.
 
@@ -23,31 +25,38 @@ Needs Node.js 22 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # while working on it
 npm run build      # production build in dist/
-npm run preview    # http://localhost:4321
+npm run preview    # shows that build
 ```
+
+`dev` and `preview` print the address to open.
 
 ## Edit the content
 
 Everything personal is in one file: [`src/data.ts`](src/data.ts). Name, bio, links, education, skills, projects.
 Interface wording (buttons, headings) is in [`src/ui.ts`](src/ui.ts).
 
-After an edit, run:
+The file can be edited right here on GitHub: open it, press the pencil, change it and commit to `main`.
+A few minutes later the change is online, in both CVs and the sharing images too.
+
+To see a change on your own computer first:
 
 ```bash
 npm run update     # rebuilds both CVs, the sharing images and the site
+npm run preview
 ```
 
 - **Add a project**: copy an entry in `projects`, give it a new `slug`, and add its picture to `public/img`. Numbers, links, pages and the sitemap follow on their own.
 - **Add a repository or demo link**: set `repo` or `demo` on the project. The buttons appear only when a link exists.
 - **Add LinkedIn, a mail address or a university**: fill the empty `linkedin`, `email` or `university` fields. Empty fields stay hidden, on the site and in the CVs.
-- **Change the address of the site**: set `site.url`, and `site.online` once the site can be opened there. The CVs then show it.
+- **Change the address of the site**: set `site.url`. The build, the CVs, search engines and shared links follow.
 
 ### تعديل المحتوى
 
 كل المعلومات الشخصية والمشاريع والمهارات في ملف واحد: `src/data.ts`، بالعربية والإنجليزية جنبًا إلى جنب.
-بعد أي تعديل شغّل `npm run update` ليُعاد بناء السيرتين الذاتيتين وصور المشاركة والموقع معًا.
+يمكن تعديله من GitHub مباشرة: افتح الملف، واضغط رمز القلم، وعدّل ما تريد، ثم احفظ التغيير على `main`.
+بعد دقائق يظهر التعديل على الموقع المنشور، ومعه السيرتان الذاتيتان وصور المشاركة.
 
 ## Check it
 
@@ -58,11 +67,13 @@ npm run lighthouse # phone and desktop scores
 ```
 
 Tests use the installed Chrome and Edge. WebKit needs `npx playwright install webkit` once.
+With `ONLINE=1` in the environment, the same tests run against the published site.
 
 ## Publish it
 
-Import the repository in Vercel. The settings are in [`vercel.json`](vercel.json), and every later push to `main` is published on its own.
-Any other host only needs the `dist` folder.
+Every change on `main` is built and published on GitHub Pages on its own, by [`publish.yml`](.github/workflows/publish.yml).
+The [Actions](https://github.com/arefhasan123123-lang/aref-hasan/actions) page shows how far it is.
+If a change breaks the build, nothing is published and the version before it stays online.
 
 ## How it is built
 

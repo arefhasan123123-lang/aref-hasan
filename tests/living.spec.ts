@@ -1,8 +1,10 @@
 // The living background and the moving pictures, in real browsers, with a real pointer and real fingers.
 import { chromium, expect, test, type Page } from '@playwright/test';
 import { projects } from '../src/data.ts';
-import { SCENES, type SceneName } from '../src/living/scenes.ts';
-import { differs, faintText, PATHS, pixels } from './pages.ts';
+import { KEYS } from '../src/lib/keys.ts';
+import { MAX_ZONES } from '../src/living/gl.ts';
+import { SCENES, TEXT, type SceneName } from '../src/living/scenes.ts';
+import { differs, faintText, PATHS, pixels, SIZES } from './pages.ts';
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
@@ -36,7 +38,7 @@ for (const [name, screen] of Object.entries(SCREENS)) {
   test.describe(name, () => {
     test.use(screen);
 
-    for (const path of ['/', '/ar/']) {
+    for (const path of ['./', './ar/']) {
       test(`the network is there at first sight, and lives on its own (${path})`, async ({ page }) => {
         await page.goto(path);
         await alive(page);
@@ -53,7 +55,7 @@ for (const [name, screen] of Object.entries(SCREENS)) {
     }
 
     test('it turns into other figures from section to section', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('./');
       await alive(page);
       for (const [id, scene] of [['skills', 'skills'], ['education', 'education'], ['contact', 'contact']] as [string, SceneName][]) {
         await page.locator(`#${id}`).evaluate((el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight * 0.1, behavior: 'instant' }));
@@ -74,13 +76,13 @@ for (const [name, screen] of Object.entries(SCREENS)) {
         expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
         expect(await changes(page, 900)).toBeLessThan(0.0003);
       };
-      await page.goto('/');
+      await page.goto('./');
       await alive(page);
       await flip('Stop motion');
       await stillness();
-      await page.goto('/projects/campusworld/');
+      await page.goto('./projects/campusworld/');
       await stillness();
-      await page.goto('/');
+      await page.goto('./');
       await flip('Start motion');
       await alive(page);
       await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
@@ -88,7 +90,7 @@ for (const [name, screen] of Object.entries(SCREENS)) {
 
     for (const { slug } of projects) {
       test(`the picture of ${slug} plays its own animation`, async ({ page }) => {
-        await page.goto(`/projects/${slug}/`);
+        await page.goto(`./projects/${slug}/`);
         const picture = page.locator('.project-visual .depth');
         await picture.scrollIntoViewIfNeeded();
         await expect(picture).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
@@ -109,8 +111,8 @@ for (const [name, screen] of Object.entries(SCREENS)) {
 for (const [name, screen, paths] of [
   ['phone', PHONE, PATHS],
   ['desktop', DESKTOP, PATHS],
-  ['small phone', { ...PHONE, viewport: { width: 320, height: 640 } }, ['/', '/ar/']],
-  ['tablet', { ...PHONE, viewport: { width: 768, height: 1024 } }, ['/', '/ar/']],
+  ['small phone', { ...PHONE, viewport: { width: 320, height: 640 } }, ['./', './ar/']],
+  ['tablet', { ...PHONE, viewport: { width: 768, height: 1024 } }, ['./', './ar/']],
 ] as const) {
   test.describe(`texts stay readable over everything that moves (${name})`, () => {
     test.use(screen);
@@ -126,9 +128,31 @@ for (const [name, screen, paths] of [
   });
 }
 
+test('the network keeps clear of every text, however many share the screen', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of PATHS) {
+    await page.goto(path);
+    for (const [width, height] of [...SIZES, [1024, 1366], [2560, 1440]] as const) {
+      await page.setViewportSize({ width, height });
+      const most = await page.evaluate((selector) => {
+        const texts = [...document.querySelectorAll(`${selector}, .header .brand, .header .nav, .header .lang`)];
+        let most = 0;
+        for (let y = 0; y < document.documentElement.scrollHeight; y += 120) {
+          scrollTo({ top: y, behavior: 'instant' });
+          const near = texts.map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.top < innerHeight + 80 && r.bottom > -80);
+          most = Math.max(most, near.length);
+        }
+        return most;
+      }, TEXT);
+      expect.soft(most, `${path} at ${width}×${height}`).toBeLessThanOrEqual(MAX_ZONES);
+    }
+  }
+});
+
 test('the pointer moves the network, and it recovers', async ({ page }) => {
   await page.setViewportSize(DESKTOP.viewport);
-  await page.goto('/');
+  await page.goto('./');
   await alive(page);
   const calm = await settled(page);
   for (let i = 0; i < 24; i++) {
@@ -155,7 +179,7 @@ test.describe('fingers', () => {
   };
 
   test('tap, hold and sideways drag move the network, and it recovers', async ({ page }) => {
-    await page.goto('/ar/');
+    await page.goto('./ar/');
     await alive(page);
     const calm = await settled(page);
     const touch = await finger(page);
@@ -173,7 +197,7 @@ test.describe('fingers', () => {
   });
 
   test('turning the phone turns the scene', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
     await alive(page);
     await expect(page.locator('.stage')).toHaveAttribute('data-live', 'true', { timeout: 15_000 });
     const session = await page.context().newCDPSession(page);
@@ -189,7 +213,7 @@ test.describe('fingers', () => {
   });
 
   test('the page scrolls under the finger as on any other site', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
     await alive(page);
     const touch = await finger(page);
     for (const [x, y] of [[200, 600], [200, 260], [60, 330], [330, 780]] as const) {
@@ -207,15 +231,22 @@ test.describe('fingers', () => {
 });
 
 test('the choice about motion counts before the app has loaded', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('motion', 'off'));
+  await page.addInitScript((key) => localStorage.setItem(key, 'off'), KEYS.motion);
   await page.route('**/assets/*.js', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
+test('what another site at the same address has stored does not count here', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(localStorage, { motion: 'off', lang: 'ar', language: 'ar' }));
+  await page.goto('./');
+  await alive(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
 test('a hidden page stops drawing and carries on later', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await alive(page);
   const hide = (hidden: boolean) => page.evaluate((value) => {
     Object.defineProperty(document, 'hidden', { value, configurable: true });

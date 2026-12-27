@@ -1,7 +1,7 @@
 /** Title, description, canonical, hreflang, Open Graph and JSON-LD for a route. */
 import { contact, education, profile, projects, type Lang } from '../data.ts';
 import { ui } from '../ui.ts';
-import { href, type Route } from './router.tsx';
+import { asset, href, type Route } from './router.tsx';
 
 export function describe({ lang, page }: Route) {
   const t = ui[lang].meta;
@@ -37,7 +37,7 @@ export function headTags(route: Route, origin: string): string {
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${url(lang)}" />`,
     `<meta property="og:locale" content="${lang === 'ar' ? 'ar_AR' : 'en_US'}" />`,
-    `<meta property="og:image" content="${origin}${image}" />`,
+    `<meta property="og:image" content="${origin}${asset(image)}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta property="og:image:alt" content="${esc(title)}" />`,

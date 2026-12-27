@@ -11,7 +11,7 @@ const awake = async (page: Page) => {
 const alone = '.living, .hero-text, .hero-row, .header { visibility: hidden !important }';
 
 test('3D mark: moves by itself, turns towards the pointer and answers a click', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await awake(page);
   await page.addStyleTag({ content: alone });
   await page.waitForTimeout(1500);
@@ -33,7 +33,7 @@ test('3D mark: moves by itself, turns towards the pointer and answers a click', 
 });
 
 test('3D mark: stops while off screen', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await awake(page);
   await page.locator('#skills').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
   await expect(mark(page)).toHaveAttribute('data-state', 'resting', { timeout: 3000 });
@@ -47,7 +47,7 @@ test('reduced motion: everything is there and nothing moves, until the visitor w
   page.on('response', async (r) => {
     if (r.url().endsWith('.js')) largest = Math.max(largest, (await r.body().catch(() => '')).length);
   });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('.living')).toHaveAttribute('data-state', 'still', { timeout: 15_000 });
   await page.waitForTimeout(2000);
   await expect(page.locator('.stage canvas, .depth canvas')).toHaveCount(0);
@@ -73,7 +73,7 @@ test('no WebGL: the still image stays and nothing breaks', async ({ baseURL }) =
   await page.waitForTimeout(3500);
   await expect(page.locator('.stage canvas')).toHaveCount(0);
   await expect(page.locator('.stage img')).toBeVisible();
-  await page.goto(`${baseURL}/projects/depth-parallax/`);
+  await page.goto(`${baseURL}projects/depth-parallax/`);
   await expect(page.locator('.project-visual img')).toBeVisible();
   expect(errors).toEqual([]);
   await browser.close();
@@ -82,7 +82,7 @@ test('no WebGL: the still image stays and nothing breaks', async ({ baseURL }) =
 test('without JavaScript the content is still there', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(`${baseURL}/ar/`);
+  await page.goto(`${baseURL}ar/`);
   await expect(page.locator('.hero h1')).toBeVisible();
   await expect(page.locator('.exhibit')).toHaveCount(4);
   await context.close();

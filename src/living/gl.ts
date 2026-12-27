@@ -7,7 +7,7 @@ import { fit, type Surface, type View } from '../lib/surface.ts';
 import { LINE_WORDS, SPRITE_WORDS, TRIANGLE_WORDS, type Batch } from './batch.ts';
 import type { World } from './world.ts';
 
-export const MAX_ZONES = 10;
+export const MAX_ZONES = 20;
 
 /** How much of each layer to draw. */
 export interface Look {

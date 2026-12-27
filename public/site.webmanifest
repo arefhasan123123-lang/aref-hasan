@@ -1,13 +1,13 @@
 {
   "name": "Aref Hasan",
   "short_name": "aref.hasan",
-  "start_url": "/",
+  "start_url": "./",
   "display": "browser",
   "background_color": "#04060c",
   "theme_color": "#04060c",
   "icons": [
     {
-      "src": "/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

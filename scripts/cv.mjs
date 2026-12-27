@@ -40,7 +40,7 @@ function html(lang) {
     contact.email && `<a href="mailto:${contact.email}">${contact.email}</a>`,
     contact.github && `<a href="${contact.github}">${bare(contact.github)}</a>`,
     contact.linkedin && `<a href="${contact.linkedin}">${bare(contact.linkedin)}</a>`,
-    site.online && `<a href="${site.url}">${bare(site.url)}</a>`,
+    `<a href="${site.url}">${bare(site.url)}</a>`,
   ].filter(Boolean).map(ltr);
 
   const status = (p) =>

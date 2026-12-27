@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { projects, type Lang } from '../data.ts';
+import { KEYS } from './keys.ts';
 import { motionOn } from './motion.ts';
 import { ui, type UI } from '../ui.ts';
 
@@ -48,11 +49,14 @@ export function useRoute(): Context {
 
 export const rememberLang = (lang: Lang) => {
   try {
-    localStorage.setItem('lang', lang);
+    localStorage.setItem(KEYS.lang, lang);
   } catch {
     /* storage can be blocked; the choice then lasts for this visit only */
   }
 };
+
+/** Notes how far the page is scrolled, for coming back to it and for loading it anew. */
+export const keepPlace = () => history.replaceState({ y: scrollY }, '');
 
 export function Router({ initial, children }: { initial: Route; children: ReactNode }) {
   const [route, setRoute] = useState(initial);
@@ -103,7 +107,7 @@ export function Router({ initial, children }: { initial: Route; children: ReactN
         : undefined;
       const inside = sameSpot ? -sameSpot.getBoundingClientRect().top / sameSpot.offsetHeight : 0;
 
-      history.replaceState({ y: scrollY }, '');
+      keepPlace();
       history.pushState({ y: 0 }, '', url);
       show(url, () => {
         const section = sameSpot && document.getElementById(sameSpot.id);
@@ -129,7 +133,7 @@ export function Router({ initial, children }: { initial: Route; children: ReactN
     let timer = 0;
     const onScroll = () => {
       clearTimeout(timer);
-      timer = window.setTimeout(() => history.replaceState({ y: scrollY }, ''), 200);
+      timer = window.setTimeout(keepPlace, 200);
     };
 
     document.addEventListener('click', onClick);

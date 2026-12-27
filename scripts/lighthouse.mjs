@@ -4,9 +4,9 @@ import { launch } from 'chrome-launcher';
 import lighthouse, { desktopConfig } from 'lighthouse';
 import { preview } from 'vite';
 
-const given = process.argv.find((a) => a.startsWith('http'))?.replace(/\/$/, '');
+const given = process.argv.find((a) => a.startsWith('http'));
 const server = given ? undefined : await preview({ preview: { port: 4180, strictPort: true }, logLevel: 'error' });
-const base = given ?? 'http://localhost:4180';
+const base = (given ?? server.resolvedUrls.local[0]).replace(/\/$/, '');
 const paths = ['/', '/ar/', '/projects/campusworld/', '/ar/projects/mimo-ber-simulation/'];
 const chrome = await launch({ chromeFlags: ['--headless=new', '--no-first-run'] });
 const options = { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'] };

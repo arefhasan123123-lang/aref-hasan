@@ -6,7 +6,6 @@ __pycache__/
 test-results/
 playwright-report/
 .lighthouse/
-.vercel/
 .env*
 *.log
 .DS_Store

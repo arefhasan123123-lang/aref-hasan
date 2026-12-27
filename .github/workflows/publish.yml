@@ -1,0 +1,43 @@
+# Publishes the site on GitHub Pages after every change on main.
+# Both CVs and the sharing images are built anew from src/data.ts too, so they always match the site.
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button on the Actions page
+
+# One at a time: a newer change waits until the one before it is online.
+concurrency: pages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run update
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

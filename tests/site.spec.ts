@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { contact, projects, site } from '../src/data.ts';
+import { KEYS } from '../src/lib/keys.ts';
 import { PATHS, readThrough } from './pages.ts';
 
 test('every page loads without console errors', async ({ page }) => {
@@ -40,7 +41,7 @@ test('every internal link and anchor leads somewhere', async ({ page, request })
 
 for (const lang of ['en', 'ar'] as const) {
   test(`CV downloads as a PDF (${lang})`, async ({ page }) => {
-    await page.goto(lang === 'ar' ? '/ar/' : '/');
+    await page.goto(lang === 'ar' ? './ar/' : './');
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.hero a[download]').click()]);
     expect(site.cv[lang]).toContain(download.suggestedFilename());
     const file = await readFile((await download.path())!);
@@ -50,7 +51,7 @@ for (const lang of ['en', 'ar'] as const) {
 
   test(`no accessibility violations (${lang})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const path of PATHS.filter((p) => p.startsWith('/ar') === (lang === 'ar'))) {
+    for (const path of PATHS.filter((p) => p.startsWith('./ar/') === (lang === 'ar'))) {
       await page.goto(path);
       await readThrough(page);
       await page.waitForTimeout(200);
@@ -61,22 +62,45 @@ for (const lang of ['en', 'ar'] as const) {
 }
 
 test('language switch keeps the page and is remembered', async ({ page }) => {
-  await page.goto('/projects/mimo-ber-simulation/');
+  await page.goto('./projects/mimo-ber-simulation/');
   await page.locator('.header .lang').click();
   await expect(page).toHaveURL(/\/ar\/projects\/mimo-ber-simulation\/$/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.locator('h1 bdi')).toHaveCSS('direction', 'ltr');
-  await page.goto('/');
+  await page.goto('./');
   await expect(page).toHaveURL(/\/ar\/$/);
   await page.locator('.header .lang').click();
-  await expect(page).toHaveURL(/4321\/$/);
+  await expect(page).toHaveURL('./');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([KEYS.lang]);
+});
+
+test('what search engines, shared links and phones are pointed to is there', async ({ page, request, baseURL }) => {
+  const addresses = PATHS.map((path) => new URL(path, site.url).href);
+  const pictures = new Set([new URL('icon-512.png', site.url).href]);
+  for (const [i, path] of PATHS.entries()) {
+    await page.goto(path);
+    const named = (selector: string) => page.$$eval(selector, (els) => els.map((el) => (el as HTMLLinkElement).href || (el as HTMLMetaElement).content));
+    expect.soft(await named('link[rel="canonical"], meta[property="og:url"]')).toEqual([addresses[i], addresses[i]]);
+    for (const address of await named('link[rel="alternate"]')) expect.soft(addresses).toContain(address);
+    for (const picture of await named('link[rel*="icon"], meta[property="og:image"]')) pictures.add(picture);
+  }
+  for (const picture of pictures) {
+    const reply = await request.get(picture.replace(site.url, baseURL!));
+    expect.soft(reply.headers()['content-type'], picture).toMatch(/^image\//);
+  }
+  const map = await (await request.get('./sitemap.xml')).text();
+  expect([...map.matchAll(/<loc>(.+?)<\/loc>/g)].map((m) => m[1])).toEqual(addresses);
+  const app = await (await request.get('./site.webmanifest')).json() as { start_url: string; icons: { src: string }[] };
+  const from = new URL('site.webmanifest', site.url);
+  expect(new URL(app.start_url, from).href).toBe(site.url);
+  expect(new URL(app.icons[0]!.src, from).href).toBe(new URL('icon-512.png', site.url).href);
 });
 
 test('navigation: hero button, project page, next project, back', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('link', { name: 'Explore my work' }).click();
   await expect(page.locator('#work')).toBeInViewport();
   await page.getByRole('link', { name: 'View project' }).click();
@@ -94,8 +118,9 @@ test('navigation: hero button, project page, next project, back', async ({ page 
   await expect(page.locator('#projects')).toBeInViewport();
 });
 
-test('unknown address shows the not-found page', async ({ page }) => {
-  await page.goto('/404.html');
+test('unknown address shows the not-found page', async ({ page, baseURL }) => {
+  if (baseURL === site.url) expect((await page.goto('./no/such/page'))!.status()).toBe(404);
+  else await page.goto('./404.html');
   await expect(page.locator('h1')).toContainText('does not exist');
   await page.getByRole('link', { name: 'Go to the home page' }).click();
   await expect(page.locator('.hero h1')).toBeVisible();
@@ -105,7 +130,7 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   test('menu opens, holds focus, closes, and navigates', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
     await page.getByRole('button', { name: 'Menu' }).tap();
     const menu = page.locator('dialog.menu');
     await expect(menu).toBeVisible();
@@ -118,7 +143,7 @@ test.describe('phone', () => {
   });
 
   test('touch targets are large enough', async ({ page }) => {
-    for (const path of ['/', '/ar/', '/projects/smart-parking-escape/', '/ar/projects/virus-propagation/']) {
+    for (const path of ['./', './ar/', './projects/smart-parking-escape/', './ar/projects/virus-propagation/']) {
       await page.goto(path);
       await readThrough(page);
       const small = await page.$$eval('a, button, input', (els) => els
@@ -132,7 +157,7 @@ test.describe('phone', () => {
 });
 
 test('skills filter', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'MIMO & BER Simulation' }).click();
   await expect(page.locator('.groups li', { hasText: 'BER Simulation' })).toHaveAttribute('data-on', 'true');
   await expect(page.locator('.groups li', { hasText: 'Unreal Engine 5' })).toHaveAttribute('data-on', 'false');
@@ -141,7 +166,7 @@ test('skills filter', async ({ page }) => {
 test('mail address can be copied', async ({ page, context, browserName }) => {
   test.skip(!contact.email || browserName !== 'chromium', 'No mail address is shown, or the clipboard cannot be read here');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('./');
   await page.getByRole('button', { name: 'Copy address' }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(contact.email);
@@ -149,18 +174,18 @@ test('mail address can be copied', async ({ page, context, browserName }) => {
 
 test('without a mail address the profile takes its place, and no address is left anywhere', async ({ page, request }) => {
   test.skip(Boolean(contact.email), 'A mail address is shown');
-  await page.goto('/ar/');
+  await page.goto('./ar/');
   await expect(page.locator('.contact-lead a')).toHaveAttribute('href', contact.linkedin || contact.github);
   await expect(page.locator('.contact-lead button')).toHaveCount(0);
   const address = /mailto:|[\w.+-]+@[\w-]+\.[a-z]{2,}/i;
-  for (const path of [...PATHS, ...Object.values(site.cv)]) {
+  for (const path of [...PATHS, ...Object.values(site.cv).map((file) => `.${file}`)]) {
     expect.soft((await (await request.get(path)).body()).toString('latin1').match(address)?.[0], path).toBeUndefined();
   }
 });
 
 test('keyboard: skip link, visible focus, and the whole page can be tabbed', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Safari tabs through links only when that is switched on in its settings');
-  await page.goto('/');
+  await page.goto('./');
   await page.keyboard.press('Tab');
   await expect(page.locator('.skip')).toBeFocused();
   await page.keyboard.press('Enter');

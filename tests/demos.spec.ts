@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const open = async (page: import('@playwright/test').Page, slug: string) => {
-  await page.goto(`/projects/${slug}/`);
+  await page.goto(`./projects/${slug}/`);
   await page.locator('.demo').scrollIntoViewIfNeeded();
 };
 
@@ -61,4 +61,24 @@ test('Virus model: steps, plays, and keeps the total constant', async ({ page })
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => Number(await page.locator('.net-time').textContent())).toBeGreaterThan(3);
   expect(await total()).toBe(16);
+});
+
+test('a model that did not arrive is asked for once more', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/assets/Campus-*.js', (route) => (requests++ ? route.continue() : route.abort()));
+  await open(page, 'campusworld');
+  await expect(page.locator('.plan')).toBeVisible({ timeout: 15_000 });
+});
+
+test('a page from before an update is opened anew when its files are gone', async ({ page }) => {
+  let answers = 0; // the page, then the question whether there is a new version, then the page once more
+  await page.route('**/projects/campusworld/', async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({ response, body: ++answers === 2 ? html.replaceAll('/assets/index-', '/assets/index-new-') : html });
+  });
+  await page.route('**/assets/Campus-*.js', (route) => (answers < 3 ? route.fulfill({ status: 404 }) : route.continue()));
+  await open(page, 'campusworld');
+  await expect(page.locator('.plan')).toBeVisible({ timeout: 15_000 });
+  expect(answers).toBe(3);
 });

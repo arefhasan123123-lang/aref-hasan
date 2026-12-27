@@ -5,9 +5,9 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const DIST = 'dist';
-const { render, routes, missing, href, site } = await import(pathToFileURL('dist-ssr/entry-server.js').href);
-const origin = (process.env.SITE_ORIGIN ?? site.url).replace(/\/$/, '');
-const base = (process.env.BASE_PATH ?? '/').replace(/\/$/, '');
+const { render, routes, missing, href, site, KEYS } = await import(pathToFileURL('dist-ssr/entry-server.js').href);
+const { origin } = new URL(site.url);
+const base = href('en'); // the folder of the site, with a slash at both ends
 
 let template = await readFile(join(DIST, 'index.html'), 'utf8');
 const manifest = JSON.parse(await readFile(join(DIST, '.vite/manifest.json'), 'utf8'));
@@ -22,7 +22,7 @@ template = template.replace(cssTag, () => `<style>${css}</style>`);
 const font = (name) => {
   const entry = Object.entries(manifest).find(([key]) => key.includes(name));
   if (!entry) throw new Error(`Font not found in the build: ${name}`);
-  return `<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}/${entry[1].file}" />`;
+  return `<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}${entry[1].file}" />`;
 };
 const fonts = {
   en: [font('archivo-latin-wdth-normal')],
@@ -30,9 +30,9 @@ const fonts = {
 };
 
 // A visitor's choice about motion counts from the first moment, before the app has loaded.
-const motion = `<script>try{var m=localStorage.getItem('motion');if(m==='on'||m==='off')document.documentElement.dataset.motion=m}catch(e){}</script>`;
+const motion = `<script>try{var m=localStorage.getItem('${KEYS.motion}');if(m==='on'||m==='off')document.documentElement.dataset.motion=m}catch(e){}</script>`;
 // Returning visitors who chose Arabic land on the Arabic home page.
-const remember = `<script>try{if(localStorage.getItem('lang')==='ar')location.replace('${base}/ar/'+location.hash)}catch(e){}</script>`;
+const remember = `<script>try{if(localStorage.getItem('${KEYS.lang}')==='ar')location.replace('${base}ar/'+location.hash)}catch(e){}</script>`;
 
 function page(route) {
   const { head, html } = render(route, origin);
@@ -40,8 +40,7 @@ function page(route) {
   return template
     .replace('<html lang="en" dir="ltr">', `<html lang="${route.lang}" dir="${route.lang === 'ar' ? 'rtl' : 'ltr'}">`)
     .replace('<!--head-->', () => [isRoot ? remember : '', motion, ...fonts[route.lang], head].filter(Boolean).join('\n    '))
-    .replace('<!--app-->', () => html)
-    .replace(/(href|src)="\/(favicon|apple-touch-icon|site\.webmanifest)/g, `$1="${base}/$2`);
+    .replace('<!--app-->', () => html);
 }
 
 for (const route of routes) {
@@ -63,6 +62,6 @@ await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"
 ${urls.join('\n')}
 </urlset>
 `);
-await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}/sitemap.xml\n`);
+await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}${base}sitemap.xml\n`);
 await rm(join(DIST, '.vite'), { recursive: true });
-console.log(`prerendered ${routes.length} pages (${english.length} per language) for ${origin}${base}/`);
+console.log(`prerendered ${routes.length} pages (${english.length} per language) for ${origin}${base}`);

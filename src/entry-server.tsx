@@ -3,9 +3,10 @@ import { renderToString } from 'react-dom/server';
 import { App } from './App.tsx';
 import { projects, site, type Lang } from './data.ts';
 import { headTags } from './lib/head.ts';
+import { KEYS } from './lib/keys.ts';
 import { href, type Page, type Route } from './lib/router.tsx';
 
-export { site };
+export { KEYS, site };
 
 export const routes: Route[] = (['en', 'ar'] as Lang[]).flatMap((lang) => [
   { lang, page: { kind: 'home' } as Page },

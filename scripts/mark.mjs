@@ -8,15 +8,14 @@ import { openBrowser, serve } from './browser.mjs';
 const server = await serve();
 const browser = await openBrowser({ args: ['--enable-gpu', '--use-angle=d3d11'] });
 const page = await browser.newPage({ viewport: { width: 1400, height: 1400 } });
-await page.goto(`${server.url}/site.webmanifest`).catch(() => {});
 await page.goto(server.url);
-const data = await page.evaluate(async () => {
-  const { createHero } = await import('/src/hero/scene.ts');
+const data = await page.evaluate(async (scene) => {
+  const { createHero } = await import(scene);
   document.body.innerHTML = '<canvas style="display:block;width:1400px;height:1400px"></canvas>';
   const canvas = document.querySelector('canvas');
   await createHero(canvas, { still: true, width: 1400, height: 1400, ratio: 1 });
   return canvas.toDataURL('image/png');
-});
+}, `${server.url}/src/hero/scene.ts`);
 const png = Buffer.from(data.split(',')[1], 'base64');
 await sharp(png).toFile('art/out/mark.png');
 for (const size of [1400, 800]) {
@@ -42,8 +41,8 @@ await sharp(Buffer.from(icon(20, 38)), { density: 300 }).resize(32).png().toFile
 await sharp(Buffer.from(icon(40, 0)), { density: 300 }).resize(180).png().toFile('public/apple-touch-icon.png');
 await sharp(Buffer.from(icon(48, 0)), { density: 600 }).resize(512).png().toFile('public/icon-512.png');
 await writeFile('public/site.webmanifest', JSON.stringify({
-  name: 'Aref Hasan', short_name: 'aref.hasan', start_url: '/', display: 'browser',
+  name: 'Aref Hasan', short_name: 'aref.hasan', start_url: './', display: 'browser',
   background_color: '#04060c', theme_color: '#04060c',
-  icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
+  icons: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
 }, null, 2));
 console.log('icons done');

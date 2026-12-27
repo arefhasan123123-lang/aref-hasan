@@ -2,7 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
 import { projects } from '../src/data.ts';
 
-export const PATHS = ['', '/ar'].flatMap((base) => [`${base}/`, ...projects.map((p) => `${base}/projects/${p.slug}/`)]);
+/** Every page, seen from the folder the site runs in. */
+export const PATHS = ['./', './ar/'].flatMap((home) => [home, ...projects.map((p) => `${home}projects/${p.slug}/`)]);
 
 export const SIZES: [number, number][] = [
   [320, 640], [360, 740], [375, 667], [390, 844], [412, 915], [430, 932], [768, 1024],

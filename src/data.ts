@@ -4,8 +4,8 @@
  *
  *  Everything personal on the site and in both CV PDFs comes from here.
  *  Every text has an English (en) and an Arabic (ar) version.
- *  After editing run:  npm run update
- *  It rebuilds the CVs, the sharing images and the site.
+ *  Once an edit is on GitHub, the site, both CVs and the sharing images are
+ *  rebuilt and published on their own. To see it here first: npm run update
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -439,10 +439,8 @@ export const skills: { group: Text; items: Skill[] }[] = [
 /* ── Site ────────────────────────────────────────────────────────────────── */
 
 export const site = {
-  /** Public address without a trailing slash. Used for SEO, sharing and the CVs. */
-  url: 'https://aref-hasan.vercel.app',
-  /** Set to true once the site can be opened at that address. The CVs show it from then on. */
-  online: false,
+  /** Public address, with a slash at the end. The build, search engines, sharing and the CVs all use it. */
+  url: 'https://arefhasan123123-lang.github.io/aref-hasan/',
   /** PDF paths, produced by `npm run cv`. */
   cv: { en: '/cv/Aref-Hasan-CV.pdf', ar: '/cv/Aref-Hasan-CV-Arabic.pdf' } satisfies Text,
 };

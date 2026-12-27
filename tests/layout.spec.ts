@@ -16,7 +16,7 @@ for (const [width, height] of SIZES) {
 
   test(`the mark never touches the name at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const path of ['/', '/ar/']) {
+    for (const path of ['./', './ar/']) {
       await page.goto(path);
       const gap = await page.evaluate(() => {
         const stage = document.querySelector('.stage')!.getBoundingClientRect();
@@ -34,7 +34,7 @@ for (const [width, height] of SIZES) {
 for (const width of [390, 1280]) {
   test(`text at 200% still fits at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/', '/ar/', '/projects/mimo-ber-simulation/', '/ar/projects/virus-propagation/']) {
+    for (const path of ['./', './ar/', './projects/mimo-ber-simulation/', './ar/projects/virus-propagation/']) {
       await page.goto(path);
       await page.addStyleTag({ content: 'html{font-size:200%}' });
       await readThrough(page);

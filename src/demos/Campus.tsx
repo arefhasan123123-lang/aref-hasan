@@ -1,6 +1,6 @@
 /** Proximity voice: each student's volume falls with their distance from you. */
 import { useEffect, useRef, useState } from 'react';
-import { prefersCalm } from '../lib/device.ts';
+import { motionOn } from '../lib/motion.ts';
 import { useRoute } from '../lib/router.tsx';
 
 const W = 900;
@@ -30,7 +30,7 @@ export default function Campus() {
         const dy = goal.current.y - p.y;
         const far = Math.hypot(dx, dy);
         if (far < 0.5) return p;
-        const k = prefersCalm() ? 1 : Math.min(1, 7 / far, 1);
+        const k = motionOn() ? Math.min(1, 7 / far, 1) : 1;
         const step = { x: p.x + dx * k, y: p.y + dy * k };
         // Walls: slide along whichever axis is still free.
         if (!inside(step.x, step.y)) return step;

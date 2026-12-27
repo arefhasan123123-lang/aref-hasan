@@ -6,7 +6,7 @@ export function Hero() {
   const { lang, t } = useRoute();
   const [first, last] = profile.name[lang].split(' ');
   return (
-    <section id="home" className="hero">
+    <section id="home" className="hero" data-living="hero">
       <div className="stage-slot"><Stage /></div>
       <div className="hero-text wrap">
         <h1 aria-label={profile.name[lang]}>

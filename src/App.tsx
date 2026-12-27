@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Footer } from './components/Footer.tsx';
 import { Header } from './components/Header.tsx';
 import { describe } from './lib/head.ts';
+import { Living } from './living/Living.tsx';
 import { Router, useRoute, type Route } from './lib/router.tsx';
 import { Home } from './pages/Home.tsx';
 import { Missing } from './pages/Missing.tsx';
@@ -18,6 +19,7 @@ function Shell() {
   return (
     <>
       <a className="skip" href="#main">{t.skip}</a>
+      <Living />
       <Header />
       <main id="main" tabIndex={-1}>
         {page.kind === 'home' && <Home />}

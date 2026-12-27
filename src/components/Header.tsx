@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { asset, href, useRoute } from '../lib/router.tsx';
 import { contact, site } from '../data.ts';
-import { Mark, Wordmark } from './Brand.tsx';
+import { LiveMark, Wordmark } from './Brand.tsx';
 import { LangSwitch } from './LangSwitch.tsx';
+import { MotionSwitch } from './MotionSwitch.tsx';
 
 const SECTIONS = ['about', 'work', 'projects', 'skills', 'education', 'contact'] as const;
 
@@ -60,13 +61,14 @@ export function Header() {
       <div ref={sentinel} className="sentinel" />
       <header className="header" data-scrolled={scrolled}>
         <a className="brand" href={href(lang)} aria-label={`aref.hasan, ${t.home}`}>
-          <Mark />
+          <LiveMark />
           <Wordmark />
         </a>
         <nav className="nav" aria-label={t.mainNav}>
           <ul>{links}</ul>
         </nav>
         <LangSwitch />
+        <MotionSwitch />
         <button type="button" className="burger" aria-haspopup="dialog" aria-label={t.menu} onClick={() => dialog.current?.showModal()}>
           <i />
           <i />
@@ -85,6 +87,7 @@ export function Header() {
           <a href={asset(site.cv[lang])} download>{t.downloadCv}</a>
           {contact.github && <a href={contact.github} target="_blank" rel="me noopener">GitHub</a>}
           {contact.linkedin && <a href={contact.linkedin} target="_blank" rel="me noopener">LinkedIn</a>}
+          <MotionSwitch labelled />
         </div>
       </dialog>
     </>

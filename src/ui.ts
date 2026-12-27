@@ -51,6 +51,8 @@ const en = {
   copied: 'Copied',
   cvNote: 'PDF, one page',
   backToTop: 'Back to top',
+  stopMotion: 'Stop motion',
+  startMotion: 'Start motion',
 
   status: { development: 'In development', completed: 'Completed', academic: 'Academic project' },
   illustration: 'Original illustration, not a screenshot.',
@@ -193,6 +195,8 @@ const ar: typeof en = {
   copied: 'تم النسخ',
   cvNote: 'ملف PDF من صفحة واحدة',
   backToTop: 'العودة إلى الأعلى',
+  stopMotion: 'إيقاف الحركة',
+  startMotion: 'تشغيل الحركة',
 
   status: { development: 'قيد التطوير', completed: 'مكتمل', academic: 'مشروع أكاديمي' },
   illustration: 'رسم توضيحي أصلي وليس لقطة من المشروع.',

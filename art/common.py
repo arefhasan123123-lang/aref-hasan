@@ -3,10 +3,11 @@
 Every scene uses the same world: dark satin surfaces, brushed silver and one
 glowing blue dot (the dot in "aref.hasan"). Run a scene with:
 
-    blender --background --python art/<scene>.py -- <output-dir> [scale%]
+    blender --background --python art/<scene>.py -- <output-dir> [scale%] [depth]
 
 Each run writes <name>.png plus <name>.depth.png (white = near), which the
-website uses for its pointer-driven parallax.
+website uses for its parallax and to hide moving light behind objects. With
+"depth" at the end only the depth picture is made.
 """
 import math
 import os
@@ -18,6 +19,7 @@ from mathutils import Vector
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(ARGS[0]) if ARGS else os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 SCALE = int(ARGS[1]) if len(ARGS) > 1 else 100
+DEPTH_ONLY = "depth" in ARGS[2:]
 
 BLUE = (0.022, 0.17, 1.0)
 
@@ -222,7 +224,8 @@ def render(name, size, near, far):
     r.image_settings.file_format = "PNG"
     os.makedirs(OUT, exist_ok=True)
     r.filepath = os.path.join(OUT, name + ".png")
-    bpy.ops.render.render(write_still=True)
+    if not DEPTH_ONLY:
+        bpy.ops.render.render(write_still=True)
 
     mat = bpy.data.materials.new("depth")
     mat.use_nodes = True
@@ -252,7 +255,7 @@ def render(name, size, near, far):
         scene.view_settings.view_transform = "Raw"
     except TypeError:
         scene.view_settings.view_transform = "Standard"
-    r.resolution_percentage = max(20, SCALE // 3)
+    r.resolution_percentage = max(20, SCALE // 2)
     r.filepath = os.path.join(OUT, name + ".depth.png")
     bpy.ops.render.render(write_still=True)
     layer.material_override = None

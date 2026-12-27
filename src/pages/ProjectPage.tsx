@@ -23,7 +23,7 @@ export function ProjectPage({ slug }: { slug: string }) {
 
   return (
     <article className="project">
-      <header className="project-head wrap">
+      <header className="project-head wrap" data-living={slug}>
         <a className="link back" href={href(lang, undefined, '#projects')}>{t.allProjects}</a>
         <h1><span className="num">{projectNumber(slug)}</span><Latin>{p.name}</Latin></h1>
         <p className="lead">{p.summary[lang]}</p>
@@ -41,7 +41,7 @@ export function ProjectPage({ slug }: { slug: string }) {
         <figcaption className="wrap">{t.illustration}</figcaption>
       </figure>
 
-      <div className="story wrap">
+      <div className="story wrap" data-living="story">
         <section><h2>{t.overview}</h2><p className="lead">{p.overview[lang]}</p></section>
         <section><h2>{t.problem}</h2><p>{p.problem[lang]}</p></section>
         <section><h2>{t.solution}</h2><p>{p.solution[lang]}</p></section>
@@ -106,7 +106,7 @@ function DemoSlot({ slug }: { slug: string }) {
 
   if (!DEMOS[slug]) return null;
   return (
-    <section className="try wrap section" ref={box} aria-labelledby="try-title">
+    <section className="try wrap section" data-living="try" ref={box} aria-labelledby="try-title">
       <header>
         <h2 id="try-title">{t.tryTitle}</h2>
         <p className="muted">{t.tryNote}</p>

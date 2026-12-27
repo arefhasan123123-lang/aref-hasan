@@ -12,4 +12,5 @@ export const COUNTER: [number, number][] = [[51.4, 43], [72, 43], [72, 74.2]];
 export const DOT = { x: 115, y: 78, r: 12.5 };
 
 const path = (points: [number, number][]) => `M${points.map(([x, y]) => `${x} ${100 - y}`).join('L')}Z`;
-export const MARK_PATH = path(OUTLINE) + path(COUNTER);
+export const OUTLINE_PATH = path(OUTLINE);
+export const MARK_PATH = OUTLINE_PATH + path(COUNTER);

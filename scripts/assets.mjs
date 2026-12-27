@@ -1,6 +1,6 @@
 // Turns the raw renders in art/out into the web images in public/img:
 // a soft bloom around bright blue, AVIF + WebP at three widths, and a small depth map.
-// Usage: npm run assets
+// Usage: npm run assets [-- <scene> ... [maps]]   "maps" makes only the depth maps
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 
@@ -37,7 +37,45 @@ async function bloom(file) {
   return base.composite(layers.map((input) => ({ input, blend: 'screen' }))).png().toBuffer();
 }
 
+/**
+ * Two maps, one above the other. The upper one is exact, only a pixel wider so that thin
+ * cables keep their depth; it hides moving light behind objects. In the lower one everything
+ * near is grown by about one percent of the width: thin things then take a little of their
+ * surroundings along when the camera moves, instead of tearing.
+ */
+async function depthMaps(name) {
+  const source = sharp(`${SRC}/${name}.depth.png`).removeAlpha().greyscale();
+  const { data, info: { width, height } } = await source.raw().toBuffer({ resolveWithObject: true });
+  const raw = { raw: { width, height, channels: 1 } };
+  const grow = (radius) => {
+    const disc = [];
+    for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) if (x * x + y * y <= radius * radius) disc.push([x, y]);
+    const grown = Buffer.alloc(data.length);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let top = 0;
+        for (const [dx, dy] of disc) {
+          const [px, py] = [x + dx, y + dy];
+          if (px >= 0 && py >= 0 && px < width && py < height) top = Math.max(top, data[py * width + px]);
+        }
+        grown[y * width + x] = top;
+      }
+    }
+    return sharp(grown, raw);
+  };
+  const upper = await grow(1).blur(0.4).png().toBuffer();
+  const lower = await grow(Math.round(width * (name === 'depth' ? 0.008 : 0.0125))).blur(width * 0.004).png().toBuffer();
+  return sharp({ create: { width, height: height * 2, channels: 3, background: '#000' } })
+    .composite([{ input: upper, left: 0, top: 0 }, { input: lower, left: 0, top: height }])
+    .webp({ quality: 88, effort: 6 }).toFile(`${DEST}/${name}-depth.webp`);
+}
+
+const wanted = process.argv.slice(2).filter((name) => name in SCENES);
 for (const [name, widths] of Object.entries(SCENES)) {
+  if (wanted.length && !wanted.includes(name)) continue;
+  const depth = await depthMaps(name);
+  console.log(name, 'depth', `${(depth.size / 1024).toFixed(0)}K`);
+  if (process.argv.includes('maps')) continue;
   const image = await bloom(`${SRC}/${name}.png`);
   for (const w of widths) {
     const sized = sharp(image).resize(w);
@@ -47,7 +85,4 @@ for (const [name, widths] of Object.entries(SCENES)) {
     ]);
     console.log(name, w, `avif ${(avif.size / 1024).toFixed(0)}K  webp ${(webp.size / 1024).toFixed(0)}K`);
   }
-  const depth = await sharp(`${SRC}/${name}.depth.png`)
-    .resize(512).greyscale().blur(1.6).webp({ quality: 82 }).toFile(`${DEST}/${name}-depth.webp`);
-  console.log(name, 'depth', `${(depth.size / 1024).toFixed(0)}K`);
 }

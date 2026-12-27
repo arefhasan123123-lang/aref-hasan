@@ -1,10 +1,12 @@
-/** The brushed-silver AH mark, lit by its own blue dot. No DOM in here: it runs inside a worker. */
+/** The brushed-silver AH mark, lit by its own blue dot and circled by two lights. No DOM in here: it runs inside a worker. */
 import {
   AdditiveBlending, CanvasTexture, Color, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  NeutralToneMapping, Path, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping, Scene, Shape,
-  SphereGeometry, Sprite, SpriteMaterial, Vector2, WebGLRenderer, DoubleSide,
+  NeutralToneMapping, Path, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping, Scene, ShaderMaterial, Shape,
+  SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, WebGLRenderer, DoubleSide,
 } from 'three';
 import { COUNTER, DOT, OUTLINE } from '../lib/monogram.ts';
+import { createPace } from '../lib/pace.ts';
+import { simplex } from '../living/noise.ts';
 
 const REST = { yaw: -0.5, pitch: 0.13 };
 const BLUE = 0x2a6dff;
@@ -66,15 +68,48 @@ function halo() {
   return new CanvasTexture(canvas);
 }
 
+/** A fine ring with a light running along it. The mark hides it where it passes behind. */
+function orbit(radius: number, side: 1 | -1, glow: ReturnType<typeof halo>) {
+  const material = new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending,
+    uniforms: { head: { value: 0 }, side: { value: side }, level: { value: 0 } },
+    vertexShader: `varying float along;varying float front;
+      void main(){along=uv.x;vec4 p=modelViewMatrix*vec4(position,1.);front=smoothstep(-660.,-460.,p.z);gl_Position=projectionMatrix*p;}`,
+    fragmentShader: `uniform float head,side,level;varying float along;varying float front;
+      void main(){
+        float trail=pow(1.-fract((head-along)*side),7.);
+        float a=(.16+.9*trail)*mix(.3,1.,front)*level;
+        gl_FragColor=vec4(mix(vec3(.50,.64,.95),vec3(.42,.62,1.),trail),a);
+      }`,
+  });
+  const ring = new Group();
+  ring.add(new Mesh(new TorusGeometry(radius, 0.26, 5, 220), material));
+  const light = new Group();
+  light.add(new Mesh(new SphereGeometry(1.25, 16, 12), new MeshBasicMaterial({ color: 0xdfe9ff, transparent: true })));
+  const halo = new Sprite(new SpriteMaterial({ map: glow, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+  halo.scale.setScalar(17);
+  light.add(halo);
+  ring.add(light);
+  return {
+    ring, light,
+    at(turn: number, level: number) {
+      material.uniforms.head!.value = turn - Math.floor(turn);
+      material.uniforms.level!.value = level;
+      light.visible = level > 0.02;
+      light.position.set(Math.cos(turn * Math.PI * 2) * radius, Math.sin(turn * Math.PI * 2) * radius, 0);
+    },
+  };
+}
+
 export interface View { width: number; height: number; ratio: number }
 interface Options extends View {
   /** Draws one frame for the still image and stops there. */
   still?: boolean;
-  /** Told when the loop starts and when it goes to sleep. */
-  onAwake?: (awake: boolean) => void;
+  /** Told when the loop starts and stops. */
+  onState?: (moving: boolean) => void;
 }
 
-export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { still, onAwake, ...view }: Options) {
+export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { still, onState, ...view }: Options) {
   const renderer = new WebGLRenderer({
     canvas, alpha: true, antialias: true, powerPreference: 'low-power',
     failIfMajorPerformanceCaveat: !still, preserveDrawingBuffer: still,
@@ -95,6 +130,21 @@ export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { 
   });
   geometry.translate(-79, -50, -13.5);
   const metal = new MeshStandardMaterial({ color: 0xc3cad6, metalness: 1, roughness: 0.46, roughnessMap: scratches });
+  // A band of light that now and then slides across the metal, on top of the normal lighting.
+  const sweep = { value: -400 };
+  metal.onBeforeCompile = (shader) => {
+    shader.uniforms.sweep = sweep;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal=position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;uniform float sweep;')
+      .replace('#include <opaque_fragment>', `
+        float slide=(vLocal.x+vLocal.y*.55-sweep)/11.;
+        float facing=max(0.,dot(normal,normalize(vViewPosition)));
+        outgoingLight+=vec3(.52,.68,1.)*exp(-slide*slide)*(.07+.34*facing*facing)*(1.25-roughnessFactor);
+        #include <opaque_fragment>`);
+  };
   // Close to the faces on purpose: it leaves a gradient across the flat metal.
   const key = new PointLight(0xe6eeff, 100000, 0, 2);
   key.position.set(-190, 95, 128);
@@ -104,24 +154,65 @@ export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { 
   mark.add(new Mesh(geometry, metal));
   const dot = new Group();
   const home = { x: DOT.x - 79, y: DOT.y - 50, z: 0 };
-  dot.add(new Mesh(new SphereGeometry(DOT.r, 48, 32), new MeshStandardMaterial({ color: BLUE, emissive: BLUE, emissiveIntensity: 0.82, roughness: 0.5 })));
-  const glow = new Sprite(new SpriteMaterial({ map: halo(), blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const ball = new MeshStandardMaterial({ color: BLUE, emissive: BLUE, emissiveIntensity: 0.82, roughness: 0.5 });
+  dot.add(new Mesh(new SphereGeometry(DOT.r, 48, 32), ball));
+  const light = halo();
+  const glow = new Sprite(new SpriteMaterial({ map: light, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
   glow.scale.setScalar(118);
   dot.add(glow);
-  dot.add(new PointLight(0x2a62ff, 26000, 230, 1.9));
+  const lamp = new PointLight(0x2a62ff, 26000, 230, 1.9);
+  dot.add(lamp);
   mark.add(dot);
   scene.add(mark);
 
+  const orbits = still ? [] : [orbit(93, 1, light), orbit(80, -1, light)];
+  const spark = new PointLight(0x7fa6ff, 0, 120, 1.7); // travels with the first light, so it brushes the letters as it passes
+  orbits.forEach(({ ring }) => scene.add(ring));
+  orbits[0]?.light.add(spark);
+
+  /** The mark hangs on a spring: it follows the pointer, overshoots a little and settles. */
   const pointer = { x: 0, y: 0 };
-  const now = { x: 0, y: 0 };
+  const now = { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, flare: 0 };
+  const follow = (dt: number) => {
+    now.vx += ((pointer.x - now.x) * 17 - now.vx * 5.2) * dt;
+    now.vy += ((pointer.y - now.y) * 17 - now.vy * 5.2) * dt;
+    now.vz += (-now.z * 60 - now.vz * 8) * dt;
+    now.x += now.vx * dt;
+    now.y += now.vy * dt;
+    now.z += now.vz * dt;
+    now.flare *= Math.exp(-dt * 2.2);
+  };
+  const next = { sweep: 2.2, length: 2.4 };
   const pose = (t: number) => {
-    mark.rotation.y = REST.yaw + now.x * 0.42 + Math.sin(t * 0.45) * 0.1;
+    mark.rotation.y = REST.yaw + now.x * 0.42 + Math.sin(t * 0.45) * 0.1 + (still ? 0 : simplex(t * 0.08, 3, 0) * 0.12);
     mark.rotation.x = REST.pitch + now.y * 0.2 + Math.sin(t * 0.31) * 0.025;
+    mark.position.z = now.z;
     dot.position.set(
       home.x + now.x * 6,
       home.y - now.y * 13 + Math.sin(t * 0.9) * 2.4,
       home.z + 4 + Math.hypot(now.x, now.y) * 20,
     );
+    if (still) return;
+
+    // Reflections wander over the metal because the studio around it turns, never twice the same way.
+    scene.environmentRotation.set(simplex(t * 0.07, 0, 4) * 0.22, simplex(t * 0.09, 7, 0) * 0.5, 0);
+    key.position.set(-190 + Math.sin(t * 0.23) * 48, 95 + Math.sin(t * 0.17 + 1) * 34, 128 + Math.sin(t * 0.29) * 16);
+    const beat = 0.5 + 0.5 * simplex(t * 0.5, 0, 0) + now.flare;
+    ball.emissiveIntensity = 0.74 + beat * 0.2;
+    lamp.intensity = 23000 + beat * 8000;
+    glow.scale.setScalar(112 + beat * 16);
+
+    const slide = (t - next.sweep) / next.length;
+    sweep.value = slide < 0 || slide > 1 ? -400 : -150 + 300 * (slide * slide * (3 - 2 * slide));
+    if (slide > 1) Object.assign(next, { sweep: t + 3.5 + Math.random() * 6, length: 1.9 + Math.random() * 1.6 });
+
+    const level = Math.min(1, t / 1.6);
+    orbits.forEach(({ ring, at }, i) => {
+      const side = i ? -1 : 1;
+      ring.rotation.set(-1.27 + i * 0.16 + 0.13 * Math.sin(t * (0.11 + i * 0.03)) + now.y * 0.12, 0.2 * Math.sin(t * 0.083 + i * 2) + now.x * 0.2, side * (0.3 + i * 0.22) + 0.16 * Math.sin(t * 0.067 + i));
+      at(side * (t * (0.062 - i * 0.012) + 0.03 * Math.sin(t * 0.21 + i * 3)) + 0.18 + i * 0.4, level);
+    });
+    spark.intensity = 5200 * level;
   };
 
   const resize = ({ width, height, ratio }: View) => {
@@ -135,52 +226,55 @@ export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { 
   await renderer.compileAsync(scene, camera);
   renderer.render(scene, camera);
 
-  /* Loop: about 30 frames a second while someone is around, then it goes to sleep. */
-  const STAY = 14000;
-  let visible = true;
+  /* The loop never sleeps while the mark is on screen. If frames come slowly it gives up sharpness first, then frame rate. */
+  let running = false;
   let frame = 0;
-  let last = 0;
   let time = 0;
-  let awakeUntil = 0;
+  let size = view;
+  let sharpness = 1;
+  const sharpen = (to: number) => {
+    sharpness = to;
+    resize({ ...size, ratio: Math.max(1, size.ratio * to) });
+  };
+  const pace = createPace(
+    () => size.ratio * sharpness > 1 && (sharpen(sharpness * 0.78), true),
+    () => sharpen(sharpness / 0.78),
+  );
   const tick = (ms: number) => {
-    frame = 0;
-    const moving = Math.abs(pointer.x - now.x) + Math.abs(pointer.y - now.y) > 0.004;
-    const step = ms - last;
-    if (moving ? step > 12 : step > 30) {
-      time += Math.min(step, 60) / 1000;
-      last = ms;
-      const ease = 1 - Math.exp(-Math.min(step, 60) / 190);
-      now.x += (pointer.x - now.x) * ease;
-      now.y += (pointer.y - now.y) * ease;
-      pose(time);
-      renderer.render(scene, camera);
-    }
-    if (visible && ms < awakeUntil) frame = requestAnimationFrame(tick);
-    else onAwake?.(false);
-  };
-  const wake = () => {
-    if (still || !visible) return;
-    awakeUntil = performance.now() + STAY;
-    if (frame) return;
-    last = performance.now();
     frame = requestAnimationFrame(tick);
-    onAwake?.(true);
+    const dt = pace.step(ms);
+    if (!dt) return;
+    time += dt;
+    follow(dt);
+    pose(time);
+    renderer.render(scene, camera);
   };
-  wake();
 
   return {
     /** Where the pointer is, from -1 to 1 on each axis. */
     point(x: number, y: number) {
       pointer.x = x;
       pointer.y = y;
-      wake();
     },
-    show(next: boolean) {
-      visible = next;
-      wake();
+    /** A tap or a click: the mark recoils, its dot flares and a band of light runs over the metal. */
+    hit(x: number, y: number) {
+      now.vz -= 150;
+      now.vx += x * 1.6;
+      now.vy += y * 1.6;
+      now.flare = 1.4;
+      Object.assign(next, { sweep: time, length: 1.3 });
+    },
+    run(on: boolean) {
+      if (still || on === running) return;
+      running = on;
+      onState?.(on);
+      if (!on) return cancelAnimationFrame(frame);
+      pace.start();
+      frame = requestAnimationFrame(tick);
     },
     resize(next: View) {
-      resize(next);
+      size = next;
+      sharpen(sharpness);
       renderer.render(scene, camera);
     },
   };

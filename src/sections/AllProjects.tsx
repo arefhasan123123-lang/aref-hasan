@@ -20,7 +20,7 @@ export function AllProjects() {
   }, []);
 
   return (
-    <section id="projects" className="all wrap section" aria-labelledby="projects-title">
+    <section id="projects" data-living="projects" className="all wrap section" aria-labelledby="projects-title">
       <div className="all-side">
         <h2 id="projects-title">{t.projectsTitle}</h2>
         <p className="muted">{t.projectsIntro}</p>

@@ -59,9 +59,9 @@ for i in range(N):
 for x in (-W / 2, W / 2):
     tube([(x, -0.9, 0.06), (x, (N - 1) * GAP + 0.9, 0.06)], 0.05, m["satin"], smooth=False)
 
-# the dot: a moon between the last two layers
-ball(0.62, (1.7, 3.55 * GAP, 5.25), m["dot"])
-point((1.7, 3.55 * GAP - 0.2, 5.25), 1100, BLUE, 0.6)
+# the dot: a moon between the last layers, clear of the frames in front of it
+ball(0.62, (1.7, 3.55 * GAP, 4.5), m["dot"])
+point((1.7, 3.55 * GAP - 0.2, 4.5), 1100, BLUE, 0.6)
 
 area((-10, -11, 10), (0, 1, 2.5), 8, 2300, (0.88, 0.93, 1.0), 4)
 area((9, 10, 14), (0, 5, 2), 10, 2000, (0.68, 0.80, 1.0), 4)

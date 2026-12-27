@@ -29,6 +29,8 @@ const fonts = {
   ar: [font('archivo-latin-wdth-normal'), font('alexandria-arabic-wght'), font('ibm-plex-sans-arabic-arabic-400')],
 };
 
+// A visitor's choice about motion counts from the first moment, before the app has loaded.
+const motion = `<script>try{var m=localStorage.getItem('motion');if(m==='on'||m==='off')document.documentElement.dataset.motion=m}catch(e){}</script>`;
 // Returning visitors who chose Arabic land on the Arabic home page.
 const remember = `<script>try{if(localStorage.getItem('lang')==='ar')location.replace('${base}/ar/'+location.hash)}catch(e){}</script>`;
 
@@ -37,7 +39,7 @@ function page(route) {
   const isRoot = route.lang === 'en' && route.page.kind === 'home';
   return template
     .replace('<html lang="en" dir="ltr">', `<html lang="${route.lang}" dir="${route.lang === 'ar' ? 'rtl' : 'ltr'}">`)
-    .replace('<!--head-->', () => [isRoot ? remember : '', ...fonts[route.lang], head].filter(Boolean).join('\n    '))
+    .replace('<!--head-->', () => [isRoot ? remember : '', motion, ...fonts[route.lang], head].filter(Boolean).join('\n    '))
     .replace('<!--app-->', () => html)
     .replace(/(href|src)="\/(favicon|apple-touch-icon|site\.webmanifest)/g, `$1="${base}/$2`);
 }

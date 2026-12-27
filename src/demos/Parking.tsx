@@ -1,6 +1,6 @@
 /** The blocking-car plan: same lot and rules as the original (three lanes, two temporary bays). */
 import { useEffect, useRef, useState } from 'react';
-import { prefersCalm } from '../lib/device.ts';
+import { motionOn } from '../lib/motion.ts';
 import { useRoute } from '../lib/router.tsx';
 
 const LANES = [['A1', 'A2', 'A3'], ['B1', 'B2', 'B3'], ['C1', 'C2', 'C3']];
@@ -60,7 +60,7 @@ export default function Parking() {
       const move = steps[i];
       if (!move) return;
       setLot((l) => ({ ...l, [move.car]: move.to }));
-      timer.current = window.setTimeout(() => next(i + 1), prefersCalm() ? 250 : 950);
+      timer.current = window.setTimeout(() => next(i + 1), motionOn() ? 950 : 250);
     };
     next(0);
   };

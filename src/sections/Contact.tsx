@@ -17,7 +17,7 @@ export function Contact() {
     }
   };
   return (
-    <section id="contact" className="contact wrap section" aria-labelledby="contact-title">
+    <section id="contact" data-living="contact" className="contact wrap section" aria-labelledby="contact-title">
       <h2 id="contact-title">{t.contactTitle}<i className="period" /></h2>
       <p className="contact-intro">{t.contactIntro}</p>
       {contact.email && (

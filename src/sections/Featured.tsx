@@ -11,7 +11,7 @@ export function Featured() {
   const p = projects[0]!;
   const link = href(lang, { kind: 'project', slug: p.slug });
   return (
-    <section id="work" className="featured" aria-labelledby="work-title">
+    <section id="work" data-living="work" className="featured" aria-labelledby="work-title">
       <div className="featured-visual" data-exhibit="">
         <DepthImage name={p.image} alt={p.imageAlt[lang]} sizes="100vw" widths={[2400, 1600, 960]} tall={TALL} strength={1.15} />
         <div className="featured-head wrap">

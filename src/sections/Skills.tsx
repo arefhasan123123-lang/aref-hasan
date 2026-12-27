@@ -12,7 +12,7 @@ export function Skills() {
   const label = (s: Skill) => (lang === 'ar' && s.ar ? s.ar : <Latin>{s.name}</Latin>);
 
   return (
-    <section id="skills" className="skills wrap section" aria-labelledby="skills-title">
+    <section id="skills" data-living="skills" className="skills wrap section" aria-labelledby="skills-title">
       <header>
         <h2 id="skills-title">{t.skillsTitle}</h2>
         <p className="muted">{t.skillsIntro}</p>

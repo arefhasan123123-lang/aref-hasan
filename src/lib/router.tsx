@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { projects, type Lang } from '../data.ts';
+import { motionOn } from './motion.ts';
 import { ui, type UI } from '../ui.ts';
 
 export type Page = { kind: 'home' } | { kind: 'project'; slug: string } | { kind: 'missing' };
@@ -45,8 +46,6 @@ export function useRoute(): Context {
   return value;
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 export const rememberLang = (lang: Lang) => {
   try {
     localStorage.setItem('lang', lang);
@@ -71,7 +70,7 @@ export function Router({ initial, children }: { initial: Route; children: ReactN
         document.documentElement.dir = next.lang === 'ar' ? 'rtl' : 'ltr';
         settle();
       };
-      if (document.startViewTransition && !calm()) document.startViewTransition(swap);
+      if (document.startViewTransition && motionOn()) document.startViewTransition(swap);
       else swap();
     };
 

@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { canAnimate, whenIdle } from '../lib/device.ts';
+import { useMotion } from '../lib/motion.ts';
 import { asset } from '../lib/router.tsx';
+import { onTilt } from '../lib/tilt.ts';
 import type { FromWorker, ToWorker } from './worker.ts';
 
 /** Shows the still render at once, then fades in the live version if the device suits it. */
 export function Stage() {
   const box = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
+  const moving = useMotion();
 
+  // Switching motion off removes the live version; the still image underneath takes over.
   useEffect(() => {
-    if (!canAnimate() || !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return;
+    if (!moving || !canAnimate() || !('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return;
     const stage = box.current!;
     let stop = () => {};
     const cancel = whenIdle(() => {
@@ -19,7 +23,7 @@ export function Stage() {
       cancel();
       stop();
     };
-  }, []);
+  }, [moving]);
 
   return (
     <div className="stage" ref={box} data-live={live} aria-hidden="true">
@@ -39,7 +43,9 @@ function start(stage: HTMLElement, setLive: (live: boolean) => void): () => void
   const view = () => ({ width: canvas.clientWidth || 1, height: canvas.clientHeight || 1, ratio: Math.min(devicePixelRatio, 1.75) });
   const listeners = new AbortController();
   let settle = 0;
+  let held = false;
   let visible = true;
+  const run = () => send({ type: 'run', on: visible && !document.hidden });
 
   const stop = () => {
     listeners.abort();
@@ -57,21 +63,33 @@ function start(stage: HTMLElement, setLive: (live: boolean) => void): () => void
   };
   worker.onerror = stop;
 
-  const point = (x: number, y: number) => send({ type: 'point', x, y });
-  const at = (e: PointerEvent) => point((e.clientX / innerWidth) * 2 - 1, Math.max(-1, Math.min(1, (e.clientY / innerHeight) * 2 - 1)));
-  const options = { passive: true, signal: listeners.signal };
-  addEventListener('pointermove', (e) => e.pointerType !== 'touch' && visible && at(e), options);
-  // A tap makes the mark turn towards the finger, then settle again.
-  addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch' || !visible) return;
-    at(e);
+  const at = (type: 'point' | 'hit', e: { clientX: number; clientY: number }) =>
+    visible && send({ type, x: (e.clientX / innerWidth) * 2 - 1, y: Math.max(-1, Math.min(1, (e.clientY / innerHeight) * 2 - 1)) });
+  /** The mark turns towards a finger and settles once it is gone. */
+  const letGo = () => {
     clearTimeout(settle);
-    settle = window.setTimeout(() => point(0, 0), 1400);
+    settle = window.setTimeout(() => {
+      held = false;
+      send({ type: 'point', x: 0, y: 0 });
+    }, 900);
+  };
+  const options = { passive: true, signal: listeners.signal } as const;
+  addEventListener('pointermove', (e) => e.pointerType !== 'touch' && at('point', e), options);
+  addEventListener('pointerdown', (e) => {
+    clearTimeout(settle);
+    held = true;
+    at('point', e);
+    at('hit', e);
   }, options);
+  addEventListener('touchmove', (e) => at('point', e.touches[0]!), options);
+  addEventListener('touchend', letGo, options);
+  addEventListener('touchcancel', letGo, options);
+  document.addEventListener('visibilitychange', run, options);
+  onTilt((x, y) => visible && !held && send({ type: 'point', x: x * 0.9, y: y * 0.9 }), listeners.signal);
 
   const watcher = new IntersectionObserver(([entry]) => {
     visible = entry!.isIntersecting;
-    send({ type: 'show', visible });
+    run();
   });
   const sizer = new ResizeObserver(() => send({ type: 'resize', view: view() }));
 

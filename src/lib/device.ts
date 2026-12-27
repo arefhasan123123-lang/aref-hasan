@@ -1,12 +1,12 @@
-/** Decides whether this visitor should get live WebGL or the still image. */
-export const prefersCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Decides whether this visitor gets live WebGL or the still image. Slow devices still get it, with less detail. */
+import { motionOn } from './motion.ts';
 
 export function canAnimate(): boolean {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   return (
-    !prefersCalm() &&
+    motionOn() &&
     !nav.connection?.saveData &&
-    (nav.deviceMemory ?? 8) > 2 &&
+    (nav.deviceMemory ?? 8) > 1 &&
     (nav.hardwareConcurrency ?? 8) > 2
   );
 }

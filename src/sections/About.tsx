@@ -5,7 +5,7 @@ export function About() {
   const { lang, t } = useRoute();
   const [lead, ...rest] = profile.about[lang];
   return (
-    <section id="about" className="about wrap section" aria-labelledby="about-title">
+    <section id="about" data-living="about" className="about wrap section" aria-labelledby="about-title">
       <h2 id="about-title" className="quiet">{t.aboutTitle}</h2>
       <div className="about-text">
         <p className="lead rise">{lead}</p>

@@ -5,7 +5,7 @@ import { href, useRoute } from '../lib/router.tsx';
 export function Education() {
   const { lang, t } = useRoute();
   return (
-    <section id="education" className="education wrap section" aria-labelledby="education-title">
+    <section id="education" data-living="education" className="education wrap section" aria-labelledby="education-title">
       <h2 id="education-title" className="quiet">{t.educationTitle}</h2>
       <div className="degree rise">
         <p className="degree-name">{education.field[lang]}</p>

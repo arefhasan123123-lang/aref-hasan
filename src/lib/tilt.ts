@@ -1,10 +1,10 @@
 /**
  * How a phone is held, from -1 to 1 on each axis. The pose it rests in counts as the middle.
- * iPhones would ask for permission first; the site does without on those.
+ * iPhones only tell after the visitor has agreed to a question. The site never asks it:
+ * nothing arrives there, and everything else moves all the same.
  */
 export function onTilt(tell: (x: number, y: number) => void, signal: AbortSignal) {
-  if (typeof DeviceOrientationEvent === 'undefined' || 'requestPermission' in DeviceOrientationEvent) return;
-  if (!matchMedia('(pointer: coarse)').matches) return;
+  if (typeof DeviceOrientationEvent === 'undefined' || !matchMedia('(pointer: coarse)').matches) return;
   const unit = (v: number) => Math.max(-1, Math.min(1, v / 20));
   let rest: [number, number] | null = null;
   addEventListener('deviceorientation', ({ beta, gamma }) => {

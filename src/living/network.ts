@@ -66,6 +66,8 @@ export function createNetwork(seed = 5) {
   const ties = new Int16Array(MAX * DEGREE);
   const degree = new Uint8Array(MAX);
   const crowd = new Uint8Array(MAX);
+  /** How many others press against a node. */
+  const packed = new Uint16Array(MAX);
 
   /* What each member of the swarm sees of its neighbours. */
   const seen = new Uint8Array(MAX);
@@ -134,6 +136,8 @@ export function createNetwork(seed = 5) {
       fx[j]! += dx * k;
       fy[j]! += dy * k;
       fz[j]! += dz * k;
+      packed[i]!++;
+      packed[j]!++;
     }
     if (i >= STRUCTURE && j >= STRUCTURE) {
       see(i, j);
@@ -171,7 +175,7 @@ export function createNetwork(seed = 5) {
       const i = active[q]!;
       if (reach[i]! > cell) cell = reach[i]!;
       fx[i] = fy[i] = fz[i] = 0;
-      crowd[i] = degree[i] = seen[i] = 0;
+      crowd[i] = degree[i] = seen[i] = packed[i] = 0;
       mvx[i] = mvy[i] = mvz[i] = mx[i] = my[i] = mz[i] = 0;
     }
     goal.fill(0);
@@ -449,7 +453,9 @@ export function createNetwork(seed = 5) {
           if (d < 1) touch = (1 - d) * (1 - d) * hand.grip;
         }
         const f = flash[i]!;
-        const calm = world.calm(u, v);
+        // Behind text a node is dim, and all the dimmer the more of them share the place: their light adds up.
+        let calm = world.calm(u, v);
+        calm *= calm + (1 - calm) * Math.min(1, 4 / (1 + packed[i]!));
         light[i] = shown[i]! * glow * (0.13 + 0.62 * depth + 0.4 * lit + 0.7 * touch + 0.8 * f) * calm;
         blue[i] = 0.12 + lit * 0.85 + f * 0.75 + touch * 0.6;
         white[i] = f * f * 0.45 + depth * 0.16;

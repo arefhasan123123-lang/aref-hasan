@@ -1,8 +1,9 @@
 /** The same network drawn with plain 2D canvas, for browsers and devices without usable WebGL 2. */
 import { LINE_WORDS, SPRITE_WORDS } from './batch.ts';
+import { fit, type Surface } from '../lib/surface.ts';
 import type { Renderer } from './gl.ts';
 
-export function createFlatRenderer(canvas: HTMLCanvasElement | OffscreenCanvas): Renderer | null {
+export function createFlatRenderer(canvas: Surface): Renderer | null {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!ctx) return null;
   let ratio = 1;
@@ -16,10 +17,9 @@ export function createFlatRenderer(canvas: HTMLCanvasElement | OffscreenCanvas):
   };
 
   return {
-    resize(width, height, next) {
-      ratio = next;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
+    resize(view) {
+      ratio = view.ratio;
+      fit(canvas, view);
     },
     draw(batch, world) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);

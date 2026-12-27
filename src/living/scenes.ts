@@ -6,7 +6,9 @@ export interface Scene {
   figures: FigureName[];
   /** Centre (from the middle, as a share of the screen) and radius (as a share of its shorter side). */
   wide: [x: number, y: number, radius: number];
+  /** On phones held upright, and on upright tablets unless `tablet` says otherwise. */
   narrow: [x: number, y: number, radius: number];
+  tablet?: [x: number, y: number, radius: number];
   /** Take the place of the 3D mark instead of `wide` and `narrow`. */
   aroundMark?: boolean;
   /** Brightness of the network and of the digital sea, from 0 to 1. */
@@ -28,7 +30,7 @@ export const SCENES = {
   projects: { figures: ['lattice', 'torus'], wide: [-0.33, 0.18, 0.3], narrow: [0, 0, 0.5], glow: 0.7, sea: 0.7, orbits: 0, pulses: 7 },
   skills: { figures: ['band', 'globe'], wide: [0.1, 0, 0.46], narrow: [0, 0, 0.56], glow: 0.66, sea: 0, orbits: 0, pulses: 7 },
   education: { figures: ['ring', 'torus'], wide: [0, 0.1, 0.46], narrow: [0, 0, 0.5], glow: 0.7, sea: 0.4, orbits: 0, pulses: 7 },
-  contact: { figures: ['mark'], wide: [0.24, -0.12, 0.3], narrow: [0, -0.3, 0.4], glow: 1, sea: 1, orbits: 2, pulses: 10 },
+  contact: { figures: ['mark'], wide: [0.24, -0.12, 0.3], narrow: [0, -0.3, 0.4], tablet: [0.2, -0.3, 0.22], glow: 1, sea: 1, orbits: 2, pulses: 10 },
   campusworld: project('pair'),
   'smart-parking-escape': project('lot'),
   'mimo-ber-simulation': project('link'),

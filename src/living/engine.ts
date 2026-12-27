@@ -8,20 +8,18 @@ import { Batch, ink } from './batch.ts';
 import { createFlatRenderer } from './flat.ts';
 import { createRenderer, MAX_ZONES, type Look } from './gl.ts';
 import { DOT } from '../lib/monogram.ts';
+import { fit as fitCanvas, type Surface, type View } from '../lib/surface.ts';
 import { createNetwork } from './network.ts';
 import { random, simplex } from './noise.ts';
 import { SCENES, type Scene, type SceneName } from './scenes.ts';
 import { build, figure, type Built, type FigureName } from './shapes.ts';
 import { clamp, smooth, type Aim, type Stand, type World } from './world.ts';
 
-export interface View {
-  width: number;
-  height: number;
-  ratio: number;
-}
 /** Measured on the page, in page coordinates. */
 export interface Layout {
   scenes: { name: SceneName; top: number }[];
+  /** How far the page can be scrolled. */
+  end: number;
   /**
    * Text to keep clear: x, y, width, height. Text that sticks to the screen while its section
    * goes by also says how far below the top it sticks, and the last y it can have.
@@ -68,21 +66,23 @@ const LEVELS = [
 
 const TAU = Math.PI * 2;
 
-export function createEngine(
-  canvas: HTMLCanvasElement | OffscreenCanvas,
+export async function createEngine(
+  canvas: Surface,
   options: Options,
   tell: (status: Status) => void,
 ) {
   const webgl = options.renderer === 'webgl';
-  const renderer = webgl ? createRenderer(canvas) : createFlatRenderer(canvas);
+  let { view, layout, scroll, running } = options;
+  let level = webgl ? clamp(options.level, 0, LEVELS.length - 1) : Math.min(options.level, 1);
+  const sharp = (): View => ({ ...view, ratio: Math.min(view.ratio, LEVELS[level]!.ratio) });
+  fitCanvas(canvas, sharp());
+  const renderer = webgl ? await createRenderer(canvas) : createFlatRenderer(canvas);
   if (!renderer) return null;
 
   const chance = random(Date.now());
   const network = createNetwork();
   const bodies = createBodies();
   const batch = new Batch();
-  let { view, layout, scroll, running } = options;
-  let level = webgl ? clamp(options.level, 0, LEVELS.length - 1) : Math.min(options.level, 1);
   let seenScroll = scroll;
 
   const look: Look = { sea: 0, haze: 0, dust: 0, dustCount: 0, zones: new Float32Array(MAX_ZONES * 4), zoneCount: 0 };
@@ -97,7 +97,7 @@ export function createEngine(
       for (let i = 0; i < look.zoneCount; i++) {
         const u = Math.abs(x - z[i * 4]!) - z[i * 4 + 2]!, v = Math.abs(y - z[i * 4 + 1]!) - z[i * 4 + 3]!;
         const d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0);
-        const t = 0.2 + 0.8 * smooth((d + 6) / 82);
+        const t = 0.13 + 0.87 * smooth((d + 6) / 82);
         if (t < c) c = t;
       }
       return c;
@@ -127,7 +127,7 @@ export function createEngine(
     world.height = height;
     world.focal = clamp(Math.max(width, height) * 1.05, 820, 1500);
     world.hand.reach = clamp(Math.min(width, height) * 0.34, 130, 250);
-    renderer.resize(width, height, Math.min(view.ratio, l.ratio));
+    renderer.resize(sharp());
   };
 
   /* ── Scenes ───────────────────────────────────────────────────────────── */
@@ -135,6 +135,8 @@ export function createEngine(
     from: FigureName;
     to: FigureName;
     at: number;
+    /** The other figures, the one not seen for the longest time first. */
+    queue: FigureName[];
   }
   const HOLD = 9;
   const CHANGE = 5.5;
@@ -142,13 +144,15 @@ export function createEngine(
   const act = (name: SceneName): Act => {
     const { figures: list }: Scene = SCENES[name];
     let a = acts.get(name);
-    if (!a) acts.set(name, (a = { from: list[0]!, to: list[0]!, at: Infinity }));
+    if (!a) acts.set(name, (a = { from: list[0]!, to: list[0]!, at: Infinity, queue: list.slice(1).sort(() => chance() - 0.5) }));
     if (list.length < 2) return a;
     if (a.at === Infinity) a.at = world.time + HOLD + chance() * 4;
     if (world.time > a.at + CHANGE) a = Object.assign(a, { from: a.to, at: Infinity });
     if (a.from === a.to) {
-      const others = list.filter((f) => f !== a.from);
-      a.to = others[Math.floor(chance() * others.length)]!;
+      // Never the same order, and still nothing comes back while others have not been seen yet.
+      const [next] = a.queue.splice(Math.floor(chance() * Math.min(2, a.queue.length)), 1);
+      a.queue.push(a.from);
+      a.to = next!;
     }
     return a;
   };
@@ -158,10 +162,12 @@ export function createEngine(
     const { scenes } = layout;
     const middle = scroll + view.height * 0.5;
     const span = view.height * 0.72;
+    // Where a scene has fully arrived. The last ones may have to be there earlier, because the page ends.
+    const arrived = (top: number) => Math.min(top + span / 2, layout.end + view.height * 0.5);
     let i = 0;
-    while (i < scenes.length - 1 && middle > scenes[i + 1]!.top + span / 2) i++;
+    while (i < scenes.length - 1 && middle >= arrived(scenes[i + 1]!.top)) i++;
     const after = scenes[i + 1];
-    const mix = after ? clamp((middle - (after.top - span / 2)) / span) : 0;
+    const mix = after ? clamp(1 - (arrived(after.top) - middle) / span) : 0;
     return { here: scenes[i]?.name ?? 'story', next: (mix > 0 && after?.name) || (scenes[i]?.name ?? 'story'), mix };
   };
 
@@ -173,9 +179,10 @@ export function createEngine(
     const { width, height } = view;
     const small = Math.min(width, height);
     const t = world.time;
-    let [x, y, r] = width < 760 && height > width ? scene.narrow : scene.wide;
+    let [x, y, r] = height <= width || width >= 1024 ? scene.wide : width < 760 ? scene.narrow : scene.tablet ?? scene.narrow;
     x *= width * (layout.mirrored ? -1 : 1);
-    y *= height;
+    // A figure comes in with its section: its middle never rises above the section's upper edge.
+    y = Math.max(y * height, (layout.scenes.find((s) => s.name === name)?.top ?? 0) - scroll - height / 2);
     r *= small;
     if (scene.aroundMark && layout.mark) {
       [x, y] = onScreen(layout.mark[0], layout.mark[1]);
@@ -379,7 +386,8 @@ export function createEngine(
       if (meter.floorTested && mean > meter.floorTested * 0.9) {
         // Less detail did not help, so the display itself runs at this pace (battery saver, for example).
         meter.display = mean;
-        setLevel(Math.min(level + 1, meter.ceiling));
+        meter.ceiling = level + 1;
+        setLevel(level + 1);
         meter.floorTested = 0;
       } else if (level > 0) {
         meter.floorTested = mean;
@@ -466,7 +474,8 @@ export function createEngine(
         visitor.held = time;
       }
       if (kind === 'release' || kind === 'lift') {
-        if (hand.gather > 0.5) ripple(visitor.x, visitor.y, 1.5);
+        // Phones report a lifted finger twice, as a pointer and as a touch.
+        if (visitor.held >= 0 && hand.gather > 0.5) ripple(visitor.x, visitor.y, 1.5);
         visitor.held = -1;
         if (kind === 'lift') visitor.last = time - 1.9; // a finger that left the screen no longer points
       }
@@ -509,4 +518,4 @@ export function createEngine(
     },
   };
 }
-export type Engine = NonNullable<ReturnType<typeof createEngine>>;
+export type Engine = NonNullable<Awaited<ReturnType<typeof createEngine>>>;

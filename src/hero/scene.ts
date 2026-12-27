@@ -4,8 +4,10 @@ import {
   NeutralToneMapping, Path, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping, Scene, ShaderMaterial, Shape,
   SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, WebGLRenderer, DoubleSide,
 } from 'three';
+import type { Moving } from '../draw/parts.ts';
 import { COUNTER, DOT, OUTLINE } from '../lib/monogram.ts';
 import { createPace } from '../lib/pace.ts';
+import { fit, type Surface, type View } from '../lib/surface.ts';
 import { simplex } from '../living/noise.ts';
 
 const REST = { yaw: -0.5, pitch: 0.13 };
@@ -85,31 +87,31 @@ function orbit(radius: number, side: 1 | -1, glow: ReturnType<typeof halo>) {
   const ring = new Group();
   ring.add(new Mesh(new TorusGeometry(radius, 0.26, 5, 220), material));
   const light = new Group();
-  light.add(new Mesh(new SphereGeometry(1.25, 16, 12), new MeshBasicMaterial({ color: 0xdfe9ff, transparent: true })));
-  const halo = new Sprite(new SpriteMaterial({ map: glow, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const core = new MeshBasicMaterial({ color: 0xdfe9ff, transparent: true });
+  const shine = new SpriteMaterial({ map: glow, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+  const halo = new Sprite(shine);
   halo.scale.setScalar(17);
-  light.add(halo);
+  light.add(new Mesh(new SphereGeometry(1.25, 16, 12), core), halo);
   ring.add(light);
   return {
     ring, light,
     at(turn: number, level: number) {
       material.uniforms.head!.value = turn - Math.floor(turn);
       material.uniforms.level!.value = level;
-      light.visible = level > 0.02;
+      core.opacity = shine.opacity = level; // hiding it instead would switch a lamp off, and three then rebuilds the metal
       light.position.set(Math.cos(turn * Math.PI * 2) * radius, Math.sin(turn * Math.PI * 2) * radius, 0);
     },
   };
 }
 
-export interface View { width: number; height: number; ratio: number }
-interface Options extends View {
+export interface Options extends View {
   /** Draws one frame for the still image and stops there. */
   still?: boolean;
-  /** Told when the loop starts and stops. */
-  onState?: (moving: boolean) => void;
+  running?: boolean;
 }
 
-export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { still, onState, ...view }: Options) {
+export async function createHero(canvas: Surface, { still, running: on = false, ...view }: Options, tell: (status: Moving) => void = () => {}) {
+  fit(canvas, view);
   const renderer = new WebGLRenderer({
     canvas, alpha: true, antialias: true, powerPreference: 'low-power',
     failIfMajorPerformanceCaveat: !still, preserveDrawingBuffer: still,
@@ -216,8 +218,7 @@ export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { 
   };
 
   const resize = ({ width, height, ratio }: View) => {
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
+    renderer.setDrawingBufferSize(width, height, ratio);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   };
@@ -250,6 +251,16 @@ export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { 
     renderer.render(scene, camera);
   };
 
+  const run = (on: boolean) => {
+    if (still || on === running) return;
+    running = on;
+    tell({ state: on ? 'moving' : 'resting' });
+    if (!on) return cancelAnimationFrame(frame);
+    pace.start();
+    frame = requestAnimationFrame(tick);
+  };
+  run(on);
+
   return {
     /** Where the pointer is, from -1 to 1 on each axis. */
     point(x: number, y: number) {
@@ -264,18 +275,17 @@ export async function createHero(canvas: HTMLCanvasElement | OffscreenCanvas, { 
       now.flare = 1.4;
       Object.assign(next, { sweep: time, length: 1.3 });
     },
-    run(on: boolean) {
-      if (still || on === running) return;
-      running = on;
-      onState?.(on);
-      if (!on) return cancelAnimationFrame(frame);
-      pace.start();
-      frame = requestAnimationFrame(tick);
-    },
+    run,
     resize(next: View) {
       size = next;
       sharpen(sharpness);
       renderer.render(scene, camera);
     },
+    stop() {
+      run(false);
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
   };
 }
+export type Hero = Awaited<ReturnType<typeof createHero>>;

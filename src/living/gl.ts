@@ -2,6 +2,8 @@
  * WebGL 2 renderer. The network arrives as a batch of lines, discs and panes; the
  * sea, the glow behind it and the dust live entirely on the graphics chip.
  */
+import { build, type Source } from '../lib/shaders.ts';
+import { fit, type Surface, type View } from '../lib/surface.ts';
 import { LINE_WORDS, SPRITE_WORDS, TRIANGLE_WORDS, type Batch } from './batch.ts';
 import type { World } from './world.ts';
 
@@ -19,7 +21,7 @@ export interface Look {
 }
 
 export interface Renderer {
-  resize(width: number, height: number, ratio: number): void;
+  resize(view: View): void;
   draw(batch: Batch, world: World, look: Look): void;
   destroy(): void;
 }
@@ -58,7 +60,7 @@ float calm(vec2 p){
   for(int i=0;i<zoneCount;i++){
     vec2 q=abs(p-zones[i].xy)-zones[i].zw;
     float d=length(max(q,0.))+min(max(q.x,q.y),0.);
-    c=min(c,mix(.2,1.,smoothstep(-6.,76.,d)));
+    c=min(c,mix(.13,1.,smoothstep(-6.,76.,d)));
   }
   return c;
 }`;
@@ -145,7 +147,8 @@ void main(){
   float seed=fract(float(gl_InstanceID)*.618034),run=fract(t*.5-time*(.028+.05*seed)*(seed>.5?1.:-1.)+seed);
   float packet=pow(seed>.5?run:1.-run,26.);
   float crest=smoothstep(-.1,.75,lift);
-  float light=(.05+.34*crest*crest+packet*.9+swell*.6)*smoothstep(0.,.35,row)*smoothstep(1.05,.72,abs(t))*level*calm(a);
+  float quiet=calm(a);
+  float light=(.05+.34*crest*crest+(packet*.9+swell*.6)*quiet)*smoothstep(0.,.35,row)*smoothstep(1.05,.72,abs(t))*level*quiet;
   half_=(.42+.35*row+packet*.7)*ratio;
   side=s*(half_+1.);
   vec3 c=mix(vec3(.36,.52,.86),vec3(.19,.44,1.),clamp(packet*1.4+crest*.5+swell,0.,1.));
@@ -191,7 +194,7 @@ void main(){
   at=k*vec2(r+stretch+1.,r+1.);
   float twinkle=.62+.38*sin(time*(.5+seed*1.3)+seed*40.);
   vec3 edge=smoothstep(vec3(0),vec3(.14),1.-abs(pos)/room);
-  float light=level*(.22+.62*smoothstep(.62,1.2,p))*twinkle*edge.x*edge.y*edge.z/(1.+blur*7.)*mix(.25,1.,calm(c))*(1.+min(speed/160.,2.));
+  float light=level*(.22+.62*smoothstep(.62,1.2,p))*twinkle*edge.x*edge.y*edge.z/(1.+blur*7.)*mix(.1,1.,calm(c))*(1.+min(speed/160.,2.));
   vec3 tone=mix(vec3(.58,.70,.94),vec3(.20,.45,1.),step(.62,seed));
   tint=vec4(tone,tone.b)*light;
   gl_Position=screen(c+(dir*at.x+vec2(-dir.y,dir.x)*at.y)/ratio);
@@ -206,32 +209,18 @@ const DUST_MAX = 3200;
 const SEA_STEPS = 84;
 const HAZE_VERTICES = 22 * 16 * 6;
 
-export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas): Renderer | null {
+export async function createRenderer(canvas: Surface): Promise<Renderer | null> {
   const gl = canvas.getContext('webgl2', {
     alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
     powerPreference: 'low-power', failIfMajorPerformanceCaveat: true,
   }) as WebGL2RenderingContext | null;
   if (!gl) return null;
 
-  const link = (name: keyof typeof PROGRAMS) => {
-    const program = gl.createProgram()!;
-    PROGRAMS[name].forEach((source, i) => {
-      const shader = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)!;
-      gl.shaderSource(shader, HEAD + source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    });
-    if (name === 'drift') gl.transformFeedbackVaryings(program, ['pos1', 'vel1'], gl.SEPARATE_ATTRIBS);
-    gl.linkProgram(program);
-    return program;
-  };
-  // Start every compile first and ask for results afterwards, so the driver can work on them side by side.
-  const programs = Object.fromEntries(Object.keys(PROGRAMS).map((name) => [name, link(name as keyof typeof PROGRAMS)])) as Record<keyof typeof PROGRAMS, WebGLProgram>;
-  for (const [name, program] of Object.entries(programs)) {
-    if (gl.getProgramParameter(program, gl.LINK_STATUS)) continue;
-    const logs = gl.getAttachedShaders(program)!.map((s) => gl.getShaderInfoLog(s)).join('\n');
-    throw new Error(`${name}: ${gl.getProgramInfoLog(program)}\n${logs}`);
-  }
+  const sources = Object.fromEntries(Object.entries(PROGRAMS).map(([name, [vertex, fragment]]) => [
+    name, { vertex: HEAD + vertex, fragment: HEAD + fragment, feedback: name === 'drift' ? ['pos1', 'vel1'] : undefined },
+  ])) as Record<keyof typeof PROGRAMS, Source>;
+  const programs = await build(gl, sources);
+  if (!programs) return null;
   const places = new Map<string, WebGLUniformLocation | null>();
   let current: keyof typeof PROGRAMS = 'line';
   const bind = (name: keyof typeof PROGRAMS) => {
@@ -323,10 +312,10 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas): Ren
   };
 
   return {
-    resize(width, height, next) {
-      ratio = next;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
+    resize(view) {
+      const { width, height } = view;
+      ratio = view.ratio;
+      fit(canvas, view);
       gl.viewport(0, 0, canvas.width, canvas.height);
       const [w, h] = [width * 0.92, height * 0.92];
       if (Math.abs(room[0]! - w) > 40 || Math.abs(room[1]! - h) > 40) {

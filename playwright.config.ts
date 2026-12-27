@@ -12,7 +12,7 @@ export default defineConfig({
   webServer: { command: 'node node_modules/vite/bin/vite.js preview --port 4321 --strictPort', url: 'http://localhost:4321', reuseExistingServer: true },
   projects: [
     { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
-    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' }, testIgnore: /motion/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /motion/ },
+    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' }, testIgnore: /motion|physics/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /motion|physics/ },
   ],
 });

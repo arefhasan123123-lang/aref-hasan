@@ -40,7 +40,7 @@
   --line: rgb(176 196 232 / 0.16);
   --white: #eef1f7;
   --silver: #aab4c6;
-  --dim: #8792a8;
+  --dim: #939eb4;
   --blue: #3578ff;
   --blue-text: #6b9bff;
 
@@ -272,10 +272,10 @@ h3 { font-size: 1rem; font-weight: 500; font-stretch: 108%; line-height: 1.5; }
 @media (max-width: 1023px) { .stage { --size: min(100vw, 184cqh); inset-inline-end: calc(50% - var(--size) * 0.51); } }
 .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage img { width: 100%; height: 100%; }
-.stage picture { transition: opacity 0.7s 0.15s; }
 .stage canvas { opacity: 0; transition: opacity 0.7s; }
 .stage[data-live='true'] canvas { opacity: 1; }
-.stage[data-live='true'] picture { opacity: 0; }
+/* The still image leaves late, so nothing shines through the metal, and is back at once when it is needed. */
+.stage[data-live='true'] picture { opacity: 0; transition: opacity 0.7s 0.35s; }
 .hero-text { position: relative; }
 .hero h1 {
   font-size: min(14.1vw, 32svh, 266px);
@@ -349,14 +349,23 @@ h3 { font-size: 1rem; font-weight: 500; font-stretch: 108%; line-height: 1.5; }
 .depth img { width: 100%; height: 100%; object-fit: cover; scale: 1.036; }
 .depth canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s; }
 .depth[data-live='true'] canvas { opacity: 1; }
+/* Pictures that dissolve into the page: --low and --high say where they are fully there, from the lower edge up.
+   The still picture fades to black; the live one becomes transparent, and the living background shows through. */
+.featured-visual .depth { --low: 0.52; --high: 0.84; }
+.next .depth { --low: 0.46; --high: 0.72; --dim: 0.42; }
+.project-visual .depth { --low: 0.1; --high: 0.82; }
+:is(.featured-visual, .next)::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.5s; }
+:is(.featured-visual, .next):has([data-live='true'])::before { opacity: 0; transition-delay: 0.5s; }
+:is(.featured-visual, .next, .project-visual) .depth[data-live='true'] { background: none; }
+:is(.featured-visual, .next, .project-visual) .depth[data-live='true'] picture { opacity: 0; transition: opacity 0.5s 0.5s; }
 
 /* ── Featured project ───────────────────────────────────────────────────── */
 .featured-visual { position: relative; overflow: clip; }
-/* The picture dissolves at both ends, so the living background runs into it. */
-.featured-visual .depth {
-  --fade: linear-gradient(to top, transparent, rgb(0 0 0 / 0.14) 16%, #000 52%, #000 84%, transparent);
-  aspect-ratio: auto; height: min(50vw, 96svh); min-height: 520px;
-  -webkit-mask-image: var(--fade); mask-image: var(--fade);
+.featured-visual .depth { aspect-ratio: auto; height: min(50vw, 96svh); min-height: 520px; }
+.featured-visual::before {
+  background:
+    linear-gradient(to top, var(--black) 0%, rgb(4 6 12 / 0.86) 16%, rgb(4 6 12 / 0) 52%),
+    linear-gradient(to bottom, var(--black), transparent 16%);
 }
 .featured-head { position: absolute; inset: auto 0 0; z-index: 2; padding-block-end: clamp(8px, 2vw, 28px); pointer-events: none; }
 .featured-head a { pointer-events: auto; }
@@ -364,6 +373,13 @@ h3 { font-size: 1rem; font-weight: 500; font-stretch: 108%; line-height: 1.5; }
   font-size: clamp(2.5rem, 10.4vw, 11rem); font-stretch: 122%; font-weight: 540; line-height: 1; letter-spacing: -0.045em; margin-inline-start: -0.04em;
 }
 .featured-kicker { color: var(--white); margin-block-end: 0.4em; }
+/* Text on a picture darkens what is right behind it. */
+.featured-head, .next a { text-shadow: 0 0 6px rgb(4 6 12 / 0.9), 0 0 24px rgb(4 6 12 / 0.9); }
+.featured-kicker, .next span { position: relative; width: fit-content; }
+.featured-kicker::before, .next span::before {
+  content: ''; position: absolute; inset: -1.1em -2.8em; z-index: -1;
+  background: radial-gradient(closest-side, rgb(4 6 12 / 0.86) 40%, transparent);
+}
 .featured-meta, .exhibit-meta { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-block-start: 0.7em; }
 .featured-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px calc(var(--gap) * 1.6); padding-block-start: clamp(36px, 5vw, 76px); }
 .featured-body .btn { margin-block-start: 32px; }
@@ -515,6 +531,8 @@ h3 { font-size: 1rem; font-weight: 500; font-stretch: 108%; line-height: 1.5; }
 .facts dt { font-size: 0.9375rem; color: var(--dim); }
 .facts dd { color: var(--white); line-height: 1.5; }
 .project-visual .depth { max-height: 122svh; width: 100%; }
+.project-visual .depth { background: none; }
+.project-visual picture { --ends: linear-gradient(to top, transparent, #000 10%, #000 82%, transparent); -webkit-mask-image: var(--ends); mask-image: var(--ends); }
 .project-visual figcaption { padding-block-start: 14px; font-size: 0.875rem; color: var(--dim); }
 .story { padding-block-start: clamp(56px, 7vw, 120px); }
 .story section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 12px calc(var(--gap) * 1.4); padding-block: clamp(28px, 3.4vw, 52px); border-block-start: 1px solid var(--line); }
@@ -528,13 +546,9 @@ h3 { font-size: 1rem; font-weight: 500; font-stretch: 108%; line-height: 1.5; }
 @media (max-width: 700px) { .project-visual[data-image='campus'] .depth { aspect-ratio: 4 / 4.4; } }
 
 .next { position: relative; margin-block-start: 24px; }
-.next .depth {
-  --fade: linear-gradient(to top, transparent 2%, #000 46%, #000 72%, transparent);
-  aspect-ratio: auto; height: clamp(320px, 38vw, 620px);
-  -webkit-mask-image: var(--fade); mask-image: var(--fade);
-}
-.next .depth::after { content: ''; position: absolute; inset: 0; background: rgb(4 6 12 / 0.42); }
-.next a { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--edge) 36px; }
+.next .depth { aspect-ratio: auto; height: clamp(320px, 38vw, 620px); }
+.next::before { background: linear-gradient(to top, var(--black) 2%, rgb(4 6 12 / 0.4) 60%, var(--black)); }
+.next a { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--edge) 36px; }
 .next a:focus-visible { outline-offset: -6px; }
 .next bdi { font: 540 clamp(min(1.9rem, 10vw), 6vw, 6rem)/1.1 var(--display); font-stretch: 120%; letter-spacing: -0.04em; color: var(--white); }
 [dir='rtl'] .next bdi { text-align: right; }
